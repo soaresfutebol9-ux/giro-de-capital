@@ -3509,9 +3509,16 @@ document.addEventListener('DOMContentLoaded', () => {
 #finSheet>div{position:absolute;left:0;right:0;bottom:0;max-height:88%;overflow:auto;background:var(--surface);color:var(--ink);border-radius:24px 24px 0 0;padding:20px}
 #finSheet label{display:block;font-size:12px;font-weight:700;margin:10px 0 4px}
 #finSheet input,#finSheet select,#fin input{width:100%;padding:11px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:16px}
+.fhero{background:linear-gradient(135deg,#5B4FE0,#2b2375);color:#fff;border-radius:26px;padding:22px;margin-bottom:12px;box-shadow:0 14px 30px #5B4FE055}
+.fhero .fbig{font-size:38px;margin:4px 0 10px}.fhero .fr{border-top:1px solid #fff3;padding-bottom:0}
+.fgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.ft{background:linear-gradient(160deg,color-mix(in srgb,var(--c) 16%,var(--surface)),var(--surface) 70%);border-radius:20px;padding:14px;min-width:0}
+.ft i{display:grid;place-items:center;width:30px;height:30px;border-radius:10px;background:var(--c);color:#fff;font-style:normal;font-weight:800;margin-bottom:10px}
+.ft small,.ft em{display:block;font-size:12px;color:var(--ink-soft);font-style:normal}.ft b{display:block;font-size:18px;margin:2px 0}
+.fcols{display:flex;gap:8px;text-align:center;font-size:11px}.fcols>div{flex:1}.fcols span{display:flex;align-items:flex-end;justify-content:center;gap:3px;height:100px;margin-bottom:6px}.fcols i{width:9px;border-radius:5px;min-height:3px}
 </style>
 <div id="fin"><div class="w"></div></div><div id="finNav"></div>
-<div id="finDrawer"><nav><button class="fb" data-a="go" data-v="fin">Minhas finanças</button><button class="fb" data-a="go" data-v="giro">Giro de Capital</button><button class="fb" data-a="cats">Categorias</button><button class="fb" data-a="perfil">Perfil</button></nav></div>
+<div id="finDrawer"><nav><h3>Ferramentas</h3><button class="fb" data-a="go" data-v="fin">Minhas finanças</button><button class="fb" data-a="go" data-v="giro">Giro de Capital</button><button class="fb" data-a="cats">Categorias</button><button class="fb" data-a="perfil">Perfil</button></nav></div>
 <div id="finSheet"><div></div></div>
 <script>
 (()=>{
@@ -3544,7 +3551,12 @@ function render(){if(!uid)return;const t=today(),ms=t.slice(0,8)+'01',ym=t.slice
  const open=D.plans.filter(p=>!p.total||p.paid<p.total).sort((a,b)=>due(a).localeCompare(due(b)));
  if(tab==='home'){const out=of('out',ms,t),inc=sum(of('in',ms,t)),n=new Date(),left=new Date(n.getFullYear(),n.getMonth()+1,0).getDate()-n.getDate()+1;
   const pend=open.filter(p=>p.next<=ym).reduce((s,p)=>s+p.v*(1+(p.next<ym)*0),0);
-  h=card('Saldo em conta',`<div class="fbig" data-a="base">${R(bal())}</div><div class="fr"><span>Entrou no mês</span><b style="color:var(--profit)">↑ ${R(inc)}</b></div><div class="fr"><span>Saiu no mês</span><b style="color:var(--withdraw)">↓ ${R(sum(out))}</b></div><div class="fr"><span>Livre por dia</span><b>${R(Math.max(0,(bal()-pend)/left))}</b></div>`)+pie(out,'out',inc);
+  const spent=sum(out),n2=new Date(),debt=open.filter(p=>p.total).reduce((s,p)=>s+(p.total-p.paid)*p.v,0),saved=inc?Math.round((inc-spent)/inc*100):0;
+  const tile=(l,v,c,ic,x)=>`<div class="ft" style="--c:${c}"><i>${ic}</i><small>${l}</small><b>${v}</b><em>${x}</em></div>`;
+  const months=[5,4,3,2,1,0].map(k=>{const m=addM(ym,-k),f=t=>sum(D.tx.filter(x=>x.t===t&&x.d.startsWith(m)));return{m,i:f('in'),o:f('out')}}),max=Math.max(1,...months.flatMap(m=>[m.i,m.o]));
+  h=`<div class="fhero"><small>Disponível na conta</small><div class="fbig" data-a="base">${R(bal())}</div><div class="fr"><span>Livre por dia</span><b>${R(Math.max(0,(bal()-pend)/left))}</b></div></div>
+  <div class="fgrid">${tile('Entrou',R(inc),'#0FAE72','↑','no mês')}${tile('Saiu',R(spent),'#E24B4B','↓',inc?Math.round(spent/inc*100)+'% das entradas':'no mês')}${tile('A pagar',R(pend),'#F3A712','◷','até o fim do mês')}${tile('Devendo',R(debt),'#5B4FE0','≡','em parcelas')}${tile('Sobra do mês',R(inc-spent),'#2D9CDB','=',saved+'% guardado')}${tile('Gasto médio',R(spent/n2.getDate()),'#EF4E86','~','por dia')}</div>`
+  +card('Últimos 6 meses',`<div class="fcols">${months.map(m=>`<div><span><i style="height:${m.i/max*100}%;background:#0FAE72"></i><i style="height:${m.o/max*100}%;background:#E24B4B"></i></span>${m.m.slice(5)}/${m.m.slice(2,4)}</div>`).join('')}</div>`)+pie(out,'out',inc)+(D.tx.length?card('Últimos lançamentos',rows(D.tx.slice().sort((x,y)=>y.d.localeCompare(x.d)).slice(0,5))):'');
   const lim=D.cats.filter(c=>c.lim).map(c=>{const v=sum(out.filter(x=>x.c===c.id)),p=v/c.lim*100;return`<div class="fr"><span style="flex:1">${esc(c.n)}<small>${R(v)} de ${R(c.lim)}</small><div class="fbar"><i style="width:${Math.min(p,100)}%;background:${p>=80?'var(--withdraw)':c.c}"></i></div></span></div>`}).join('');
   if(lim)h+=card('Limites',lim);if(open.length)h+=card('Próximos pagamentos',plans(open.slice(0,4)))}
  if(tab==='plans')h=`<div class="ftabs"><button class="fb fp" data-a="plan">Adicionar parcelamento ou conta fixa</button></div>`+(open.length?card('',plans(open)):'');
@@ -3591,6 +3603,28 @@ const app=$('#app');$('.top-bar').insertAdjacentHTML('beforeend','<button class=
 function watch(){const u=app.style.display!=='none'&&typeof auth!=='undefined'&&auth&&auth.currentUser?auth.currentUser.uid:null;
  if(u===uid)return;uid=null;mode='fin';tab='home';close();$('#finDrawer').style.display='none';if(u)load(u);show()}
 new MutationObserver(watch).observe(app,{attributes:true,attributeFilter:['style','class']});watch();
+})();
+</script>
+<div id="updBar" style="display:none;position:fixed;z-index:999;left:12px;right:12px;top:calc(12px + env(safe-area-inset-top));max-width:416px;margin:auto;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:12px 14px;box-shadow:0 8px 30px #0005;align-items:center;justify-content:space-between;gap:10px">
+<b>Nova versão disponível</b><button id="updBtn" style="border:0;border-radius:10px;padding:10px 14px;background:var(--brand);color:#fff;font-weight:700">Atualizar</button></div>
+<script>
+(()=>{
+let latest=null,busy=false;
+async function check(){
+ if(busy||!navigator.onLine)return;busy=true;
+ try{const r=await fetch(location.pathname+'?u='+Date.now(),{cache:'no-store'});
+  if(r.ok){const t=await r.text();let h=0;for(let i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))|0;
+   latest=String(h);const old=localStorage.getItem('app_version');
+   if(!old)localStorage.setItem('app_version',latest);
+   document.getElementById('updBar').style.display=old&&old!==latest?'flex':'none'}}catch(e){}
+ busy=false}
+document.getElementById('updBtn').addEventListener('click',async()=>{
+ try{if(window.caches)for(const n of await caches.keys()){const c=await caches.open(n);
+  for(const u of [location.pathname,'index.html','./'])await c.delete(u,{ignoreSearch:true})}
+  const reg=await navigator.serviceWorker?.getRegistration();await reg?.update()}catch(e){}
+ localStorage.setItem('app_version',latest);location.reload()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()});
+check();
 })();
 </script>
 </body>
