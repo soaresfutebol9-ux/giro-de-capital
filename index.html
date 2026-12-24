@@ -3822,7 +3822,8 @@ function events(m){const last=new Date(+m.slice(0,4),+m.slice(5),0).getDate(),da
  return D.plans.filter(p=>planAt(p,m)).map(p=>({d:day(p.day),n:p.n,v:p.v,c:'#F3A712'}))
  .concat(L('cards').filter(c=>inv(c.id,m)).map(c=>({d:day(c.day),n:'Fatura '+c.n,v:inv(c.id,m),c:'#5B4FE0'})),[].filter(r=>!r.off&&mdiff(m,r.next)>=0).map(r=>({d:day(r.day),n:r.n,v:r.v,c:'#0FAE72'})),L('rec').filter(r=>r.d.startsWith(m)).map(r=>({d:+r.d.slice(8),n:'Receber de '+r.n,v:r.v,c:'#0FAE72'}))).sort((a,b)=>a.d-b.d)}
 let cal=0,sim={price:'',down:'',num:'12',rate:'0'};
-let cflt='',cfopen=false;
+let cflt='';
+document.addEventListener('change',e=>{if(!e.target.matches('#fin [data-cflt]'))return;cflt=e.target.value;render()});
 const V={
 cal(){const t=today(),m=csel.slice(0,7),y=+m.slice(0,4),mo=+m.slice(5),last=new Date(y,mo,0).getDate(),dk=k=>m+'-'+String(k).padStart(2,'0');
  const inc=sum(D.tx.filter(x=>x.t==='in'&&x.d.startsWith(m))),lim=dailyOf(m),spent=d=>varOf(of('out',d,d)),ev=events(m);
@@ -3831,7 +3832,7 @@ cal(){const t=today(),m=csel.slice(0,7),y=+m.slice(0,4),mo=+m.slice(5),last=new 
  const isIn=cmode==='in',fcats=D.cats.filter(c=>c.t===cmode&&c.id!=='cofre'&&c.id!=='cofrein'),fc=fcats.find(c=>c.id===cflt),total=d=>fc?sum(of(cmode,d,d).filter(x=>x.c===fc.id)):isIn?sum(of('in',d,d)):spent(d);
  // Entradas: sempre verde. Saídas: intensidade do dia a dia; dia só com contas fixas tem cor própria.
  const kind=d=>{const v=total(d);return!v?'':fc?'flt':isIn?'inc':level(v)};
- const cell=d=>{const v=total(d),k=+d.slice(8),exp=ev.some(e=>e.d===k&&(e.c==='#0FAE72')===isIn);return`<button class="day ${kind(d)} ${d===csel?'sel':''} ${d===t?'now':''}" data-a="day" data-i="${d}" style="--f:${isIn?(v?100:0):lim?Math.min(100,spent(d)/lim*100):v?100:0}%;--d:${(k%7)*30}ms" aria-label="Dia ${k}${v?', '+R(v):''}"><b>${k}</b><small>${v?short(v):''}</small>${exp?'<u></u>':''}</button>`};
+ const cell=d=>{const v=total(d),k=+d.slice(8),exp=ev.some(e=>e.d===k&&(e.c==='#0FAE72')===isIn);return`<button class="day ${kind(d)} ${d===csel?'sel':''} ${d===t?'now':''}" data-a="day" data-i="${d}" style="${fc&&v?'--fc:'+fc.c+';':''}--f:${isIn?(v?100:0):lim?Math.min(100,spent(d)/lim*100):v?100:0}%;--d:${(k%7)*30}ms" aria-label="Dia ${k}${v?', '+R(v):''}"><b>${k}</b><small>${v?short(v):''}</small>${exp?'<u></u>':''}</button>`};
  const days=[...Array(last).keys()].map(k=>dk(k+1)),pad='<span></span>'.repeat(new Date(dk(1)+'T12:00').getDay());
  const mo_in=inc,mo_out=sum(D.tx.filter(x=>x.t==='out'&&x.d.startsWith(m)));
  const name=new Date(dk(1)+'T12:00').toLocaleDateString('pt-BR',{month:'long',year:'numeric'});
@@ -3841,7 +3842,7 @@ cal(){const t=today(),m=csel.slice(0,7),y=+m.slice(0,4),mo=+m.slice(5),last=new 
  return`<div class="fhero fplan"><small>Disponível para gastar por dia</small><div class="fbig">${planInc(m)?R(lim):'—'}</div><div class="pleg" style="grid-template-columns:1fr 1fr">${pl('Entrada',mo_in,'#0FAE72')}${pl('Saída',mo_out,'#E24B4B')}</div>${!planInc(m)?'<small>Lance uma entrada para calcular</small>':!lim?'<small>Contas fixas e meta já usam todas as entradas</small>':''}${m>=t.slice(0,7)&&!incomeOf(m).fix&&expected()?`<small data-a="exppay">Com salário esperado de ${R(expected())} · ajustar ›</small>`:''}</div>
  <section class="fc fheat"><div class="fr"><button class="fb" data-a="cnav" data-v="-1" aria-label="Anterior">‹</button><b>${name[0].toUpperCase()+name.slice(1)}</b><button class="fb" data-a="cnav" data-v="1" aria-label="Próximo">›</button></div>
  <div class="fseg">${[['in','Entradas'],['out','Saídas']].map(([k,n])=>`<button class="fb ${cmode===k?'on':''}" data-a="cview" data-v="${k}">${n}</button>`).join('')}</div>
- <div class="cflt">${fc?`<button class="fb on" data-a="cflt" data-v="">${esc(fc.n)} ✕</button>`:''}<button class="fb ${fc?'on':''}" data-a="cfopen" aria-label="Filtrar por categoria" aria-expanded="${cfopen}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 5h18l-7 8v6l-4-2v-4z"/></svg></button></div>${cfopen?`<div class="cflt list">${[{id:'',n:'Todas'},...fcats].map(c=>`<button class="fb ${(fc?.id||'')===c.id?'on':''}" data-a="cflt" data-v="${c.id}">${esc(c.n)}</button>`).join('')}</div>`:''}
+ <div class="cflt">${fc?`<button class="fb on" data-a="cflt" data-v="">${esc(fc.n)} ✕</button>`:''}<label class="fb cfsel ${fc?'on':''}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 5h18l-7 8v6l-4-2v-4z"/></svg><select data-cflt aria-label="Filtrar por categoria">${[{id:'',n:'Todas'},...fcats].map(c=>`<option value="${c.id}" ${(fc?.id||'')===c.id?'selected':''}>${esc(c.n)}</option>`).join('')}</select></label></div>
  <div class="heat">${['D','S','T','Q','Q','S','S'].map(x=>`<em>${x}</em>`).join('')}${pad}${days.map(cell).join('')}</div>
  ${isIn||fc?'':`<div class="leg">${[['low','Leve'],['mid','Médio'],['high','Acima']].map(([c,n])=>`<span><i class="${c}"></i>${n}</span>`).join('')}</div>`}</section>`
  +(isIn?(total(csel)?card(new Date(csel+'T12:00').toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'}),`<div class="fr"><span>Entrou no dia</span><b style="color:var(--profit)">${R(total(csel))}</b></div>`+rows(list.filter(x=>x.t==='in'))):''):card(new Date(csel+'T12:00').toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'}),`<div class="fring"><div style="--p:${lim?Math.min(100,v/lim*100):0};--k:var(--${v>lim?'ch':v>lim*.5?'cm':'cl'})"><b>${lim?Math.round(v/lim*100):0}%</b></div><section><p><small>Saídas do dia</small>${R(v)}</p><p><small>${v>lim?'Acima em':'Ainda pode gastar'}</small>${R(Math.abs(lim-v))}</p></section></div>`+rows(list.filter(x=>x.t==='out'&&!isFix(x)))+sch.map(e=>`<div class="fr"><span><i class="fdot" style="background:${e.c}"></i>${esc(e.n)}<small>Previsto</small></span><b>${R(e.v)}</b></div>`).join('')))},
@@ -3981,7 +3982,7 @@ new MutationObserver(lock).observe($('#finSheet>div'),{childList:true});
 let lastTab='',csel=today(),cmode='out',cx=null;
 function cmove(n){setTimeout(()=>{const g=$('#fin .heat');if(g)g.animate([{opacity:0,transform:`translateX(${n*40}px)`},{opacity:1,transform:'none'}],{duration:320,easing:'ease-out'})});const m=addM(csel.slice(0,7),n);csel=m===today().slice(0,7)?today():m+'-01';render()}
 document.addEventListener('click',e=>{const el=e.target.closest('#fin [data-a]');if(!el)return;const{a,v,i}=el.dataset;
- if(a==='day'){csel=i;render()}if(a==='cnav')cmove(+v);if(a==='cview'){cmode=v;cflt='';cfopen=false;render()}if(a==='cfopen'){cfopen=!cfopen;render()}if(a==='cflt'){cflt=v;cfopen=false;render()}if(a==='addday')txSheet('out');
+ if(a==='day'){csel=i;render()}if(a==='cnav')cmove(+v);if(a==='cview'){cmode=v;cflt='';render()}if(a==='cflt'){cflt=v;render()}if(a==='addday')txSheet('out');
  });
 
 // Toque longo no calendário: resumo do dia por categoria, com valores completos.
@@ -4540,7 +4541,9 @@ new MutationObserver(scan).observe(document.body,{childList:true,subtree:true});
 #fin .cflt.list{flex-wrap:wrap}
 #fin .cflt .fb{border:1px solid var(--line);padding:7px 11px;font-size:13px;display:flex;align-items:center}
 #fin .cflt .fb.on{background:var(--brand);border-color:var(--brand);color:#fff}
-#fin .heat .day.flt{background:transparent;color:var(--ink);border-color:var(--brand)}
+#fin .heat .day.flt{background:var(--fc);color:#fff;border-color:transparent}
+#fin .cflt .cfsel{position:relative;cursor:pointer;margin:0}
+#fin .cflt .cfsel select{position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0;font-size:16px}
 #fin .heat .day.flt>small{font-size:calc(15px*var(--su,1))}
 </style>
 <style>
