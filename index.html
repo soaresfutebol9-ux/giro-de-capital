@@ -3670,8 +3670,8 @@ function syncLoans(){try{if(!localStorage.getItem(key()+'_antes'))localStorage.s
  D.tx=D.tx.filter(x=>!x.loan||ids.has(x.loan));ch=ch||D.tx.length!==n0;
  loans.forEach(p=>{
   // Empréstimo anterior ao app (parcelas pagas fora dele): o dinheiro recebido não entra no saldo.
-  if(p.old===undefined){p.old=(p.paid||0)>D.tx.reduce((s,x)=>s+(x.ref?.p===p.id?x.ref.k||0:0),0);ch=true}
-  if(p.old){const n1=D.tx.length;D.tx=D.tx.filter(x=>x.id!=='ln_'+p.id);if(D.tx.length!==n1)ch=true;return}
+  if(p.prev===undefined){p.prev=(p.paid||0)>0;ch=true}
+  if(p.prev){const n1=D.tx.length;D.tx=D.tx.filter(x=>x.id!=='ln_'+p.id);if(D.tx.length!==n1)ch=true;return}
   const desc='Empréstimo '+p.n,same=x=>x.t==='in'&&!x.loan&&x.desc===desc&&Math.abs(x.v-p.got)<.01;
   let e=D.tx.find(x=>x.loan===p.id)||D.tx.find(same);
   if(!e){const old=(D.loanFixRemoved||[]).find(same),c=D.cats.find(c=>c.id==='i3')||D.cats.find(c=>c.t==='in');
@@ -4001,7 +4001,7 @@ document.addEventListener('click',e=>{const el=e.target.closest('#fin [data-a="l
  sheet('Empréstimo',F('Com quem ou onde','n',p?.n||'','text','required')+F('Valor que você pegou','got',p?.got||'','number','required')+F('Valor de cada parcela','v',p?.v||'','number','required')+F('Total de parcelas','total',p?.total||'','number','required min="1" step="1"')+F('Parcelas já pagas','paid',p?.paid||0,'number','step="1"')+F('Dia do vencimento','day',p?.day||'','number','required min="1" max="31" step="1"')+S('A deste mês já foi paga?','done',[['0','Não'],['1','Sim']],p&&p.next>ym?'1':'0'),
  f=>{const total=Math.floor(+f.total),paid=Math.floor(+f.paid);if(!(+f.v>0)||!(total>0)||paid>total)return false;
   if(!D.cats.some(c=>c.id==='loan'))D.cats.push({id:'loan',n:'Empréstimos',c:'#8D6E63',t:'out'});
-    const n={id:i||id(),loan:true,c:p?.c||'loan',n:f.n,got:+f.got,v:+f.v,total,paid,day:+f.day,next:p&&p.next<ym&&f.done==='0'?p.next:addM(ym,+f.done)};
+    const n={id:i||id(),loan:true,prev:p?.prev,c:p?.c||'loan',n:f.n,got:+f.got,v:+f.v,total,paid,day:+f.day,next:p&&p.next<ym&&f.done==='0'?p.next:addM(ym,+f.done)};
   planMonth(n,p,f.done==='1');
   D.plans=D.plans.filter(x=>x.id!==n.id).concat(n)},p?`<button type="button" class="fb" data-a="delplan" data-i="${i}">Excluir</button>`:'')});
 document.addEventListener('change',e=>{if(e.target.name==='why')$('#lentBox').style.display=e.target.value==='Empréstimo'?'block':'none'});
@@ -4351,16 +4351,11 @@ function health(end){const a=dayAdd(end,-29),first=D.tx.map(x=>x.d).sort()[0];if
   ['Planejar','Limite diário',15,inc?ok/2:0,ok+' de 30 dias','Dias com gasto variável dentro do limite.']];
  return{items,score:Math.round(items.reduce((s,i)=>s+i[3],0))}}
 const hLevel=s=>{const[,n]=[[83,'Ótima'],[69,'Muito boa'],[61,'Boa'],[57,'Ok'],[50,'Baixa'],[37,'Muito baixa'],[0,'Ruim']].find(([m])=>s>=m);return[n,s>=57?'var(--profit)':s>=50?'#E08A00':'var(--withdraw)']};
-function healthCard(){const t=today(),h=health(t);if(!h)return card('Saúde financeira','<p>A nota aparece com pelo menos 14 dias de lançamentos.</p>');
- const[name,color]=hLevel(h.score),row=(n,v,c='')=>`<div class="fr"><span>${n}</span><b style="${c}">${v}</b></div>`;
- const trend=(n,days)=>{const p=health(dayAdd(t,-days));if(!p)return row(n,'sem histórico');const d=h.score-p.score;return row(n,d>=3?`Melhorando (+${d})`:d<=-3?`Piorando (${d})`:'Estável',d>=3?'color:var(--profit)':d<=-3?'color:var(--withdraw)':'')};
- const chart=list=>`<div style="display:flex;gap:6px;align-items:flex-end;margin:8px 0 14px">${list.map(([l,d])=>{const p=health(d);return`<div style="flex:1;text-align:center;font-size:10px"><b>${p?p.score:'-'}</b><div style="height:60px;display:flex;align-items:flex-end"><i style="display:block;width:100%;border-radius:5px;height:${p?Math.max(3,p.score):3}%;background:${p?hLevel(p.score)[1]:'var(--line)'}"></i></div>${l}</div>`}).join('')}</div>`;
- const weeks=[7,6,5,4,3,2,1,0].map(k=>{const d=dayAdd(t,-7*k);return[br(d).slice(0,5),d]});
- const months=[5,4,3,2,1,0].map(k=>{const m=addM(t.slice(0,7),-k);return[m.slice(5)+'/'+m.slice(2,4),k?m+'-'+daysIn(m):t]});
- return card('Saúde financeira',`<div style="text-align:center"><div style="font-size:52px;font-weight:800;color:${color}">${h.score}</div><b style="color:${color}">${name}</b><small style="display:block;opacity:.65">de 100, últimos 30 dias</small></div>`+trend('Na semana',7)+trend('No mês',30))
- +card('Evolução',`<small>Semanas</small>${chart(weeks)}<small>Meses</small>${chart(months)}`)
- +card('Como a nota é formada',['Gastar','Guardar','Dívidas','Planejar'].map(g=>{const l=h.items.filter(i=>i[0]===g);return`<h4 style="margin:14px 0 6px">${g}: ${Math.round(l.reduce((s,i)=>s+i[3],0))} de 25</h4>`+l.map(([,n,max,v,info,rule])=>`<div style="margin-bottom:12px">${row(n,Math.round(v)+' de '+max)}<div class="fbar"><i style="width:${v/max*100}%;background:${v/max>=.7?'var(--profit)':v/max>=.4?'#E08A00':'var(--withdraw)'}"></i></div><small style="opacity:.65">${info}. ${rule}</small></div>`).join('')}).join('')+'<small style="opacity:.65">Modelo próprio, inspirado no I-SFB (Febraban e Banco Central) e no FinHealth Score. Não é a nota oficial de nenhum deles.</small>')}
-{const base=V.split;V.split=()=>healthCard()+base()}
+function healthCard(){const t=today(),h=health(t);if(!h)return card('Saúde financeira','<p>Sem dados suficientes ainda.</p>');
+ const[name,color]=hLevel(h.score);
+ const bars=[5,4,3,2,1,0].map(k=>{const m=addM(t.slice(0,7),-k),p=health(k?m+'-'+daysIn(m):t);return`<div style="flex:1;text-align:center;font-size:10px"><div style="height:44px;display:flex;align-items:flex-end"><i style="display:block;width:100%;border-radius:5px;height:${p?Math.max(4,p.score):4}%;background:${p?hLevel(p.score)[1]:'var(--line)'}"></i></div>${m.slice(5)}/${m.slice(2,4)}</div>`}).join('');
+ return card('Saúde financeira',`<div style="display:flex;gap:16px;align-items:flex-end"><div style="text-align:center;color:${color}"><b style="font-size:34px;display:block">${h.score}</b><small>${name}</small></div><div style="flex:1;display:flex;gap:6px;align-items:flex-end">${bars}</div></div>`)}
+{const base=V.split;V.split=()=>{const b=base(),mark='<section class="fc"><h3>Por categoria';return b.includes(mark)?b.replace(mark,()=>healthCard()+mark):b+healthCard()}}
 // metas mensais com déficit
 // histórico: filtros
 const FX=()=>({per:'',cats:[],pay:'',kind:'',sort:'new',a:'',b:''});let fx=FX(),on=false,fopen=false;
