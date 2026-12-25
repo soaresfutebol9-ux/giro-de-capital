@@ -3255,6 +3255,12 @@ async function handleAuthedUser(user){
 }
 
 function initFirebaseAuth(){
+  if(typeof firebase==='undefined'){
+    const d=document.createElement('div');d.setAttribute('role','alert');
+    d.style.cssText='position:fixed;inset:0;z-index:999999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:32px;text-align:center;background:#0E0E11;color:#fff;font:16px system-ui';
+    d.innerHTML='<b>Sem conexão com o servidor</b><span>Verifique a internet ou abra o app pelo endereço publicado.</span><button style="padding:12px 24px;border-radius:14px;border:0;font:600 15px system-ui">Tentar novamente</button>';
+    d.querySelector('button').onclick=()=>location.reload();document.body.appendChild(d);return;
+  }
   firebase.initializeApp(firebaseConfig);
   auth = firebase.auth();
   db = firebase.firestore();
@@ -4019,7 +4025,14 @@ const empty=(t,d)=>`<div class="fempty"><i>${svgi(d)}</i><b>${t}</b></div>`;
 {const nav=$('#finDrawer nav');nav.querySelector('h3').outerHTML='<div class="fdh"><b>Menu</b></div>';
  [['Aplicativo',[['go','fin','Início','M3 11l9-8 9 8M5 10v10h14V10'],['cats','','Categorias','M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z'],['perfil','','Perfil','M12 4a4 4 0 100 8 4 4 0 000-8M4 21a8 8 0 0116 0']]],
 ['Ferramentas',[['tab','sim','Simulador de compras','M5 3h14v18H5zM8 7h8M8 12h2M14 12h2M8 16h2M14 16h2'],['tab','plans','Parcelas e contas','M4 6h16M4 12h16M4 18h10'],['tab','card','Cartão de crédito','M3 6h18v12H3zM3 10h18M7 15h4'],['tab','loan','Dívidas com bancos','M4 9l8-5 8 5M5 10v8M10 10v8M14 10v8M19 10v8M3 20h18'],['tab','juros','Juros','M19 5L5 19M7 9a2 2 0 100-4 2 2 0 000 4M17 19a2 2 0 100-4 2 2 0 000 4'],['tab','rec','A receber','M12 3v12M7 10l5 5 5-5M4 20h16'],['go','giro','Giro de Capital','M4 12a8 8 0 0114-5l2 2M20 4v5h-5M20 12a8 8 0 01-14 5l-2-2M4 20v-5h5'],['tab','exp','Exportar relatório','M12 15V3M7 8l5-5 5 5M4 14v6h16v-6']]]
- ].forEach(([g,l])=>{nav.insertAdjacentHTML('beforeend',`<small>${g}</small>`);l.forEach(([a,v,n,d])=>{let b=nav.querySelector(`[data-a="${a}"]`+(v?`[data-v="${v}"]`:''));if(!b){b=document.createElement('button');b.type='button';b.dataset.a=a;if(v)b.dataset.v=v}b.innerHTML=`<i>${svgi(d)}</i><span>${n}</span><em>›</em>`;nav.append(b)})});
+ ].forEach(([g,l])=>{nav.insertAdjacentHTML('beforeend',`<small>${g}</small>`);l.forEach(([a,v,n,d])=>{let b=nav.querySelector(`[data-a="${a}"]`+(v?`[data-v="${v}"]`:''));if(!b){b=document.createElement('button');b.type='button';b.dataset.a=a;b.className=nav.querySelector('button[data-a]')?.className||'';if(v)b.dataset.v=v}b.innerHTML=`<i>${svgi(d)}</i><span>${n}</span><em>›</em>`;nav.append(b)})});
+ // Negócios: agrupa Juros e Giro de Capital num item que abre e fecha.
+ setTimeout(()=>{const j=nav.querySelector('[data-a="tab"][data-v="juros"]'),g=nav.querySelector('[data-a="go"][data-v="giro"]');
+  if(j&&g){const t=document.createElement('button'),box=document.createElement('div');t.type='button';t.className=j.className;t.setAttribute('aria-expanded','false');
+   t.innerHTML=`<i>${svgi('M3 8h18v12H3zM9 8V5h6v3M3 13h18')}</i><span>Negócios</span><em>›</em>`;box.className='neg';box.hidden=true;
+   g.before(t,box);box.append(j,g);
+   t.onclick=e=>{e.stopPropagation();box.hidden=!box.hidden;t.setAttribute('aria-expanded',String(!box.hidden))}}});
+ document.head.insertAdjacentHTML('beforeend','<style>#finDrawer .neg{display:flex;flex-direction:column;gap:8px;margin-left:22px}#finDrawer .neg[hidden]{display:none}#finDrawer nav [aria-expanded="true"] em{transform:rotate(90deg)}</style>');
  [['split','Planejamento','M12 3a9 9 0 109 9h-9zM16 3.5A9 9 0 0120.5 8H16z'],].forEach(([v,n,d])=>nav.insertAdjacentHTML('beforeend',`<button class="fb" data-a="tab" data-v="${v}"><i>${svgi(d)}</i><span>${n}</span><em>›</em></button>`))}
 V.cats=()=>{const ms=today().slice(0,8)+'01',l=D.cats.filter(c=>c.t===type);
  return`<div class="ftabs">${[['out','Saídas'],['in','Entradas']].map(([v,n])=>`<button class="fb ${type===v?'on':''}" data-a="type" data-v="${v}">${n}</button>`).join('')}</div><div class="fgrid">${l.map(c=>{const u=sum(of(type,ms,today()).filter(x=>x.c===c.id));return`<div class="fcat" style="--c:${c.c}" data-a="cat" data-i="${c.id}"><i>${esc(c.n.slice(0,1).toUpperCase())}</i><em>${svgi('M4 20h4L19 9l-4-4L4 16z')}</em><b>${esc(c.n)}</b><small>${R(u)} no mês</small>${c.lim?`<div class="fbar"><i style="width:${Math.min(100,u/c.lim*100)}%;background:var(--c)"></i></div><small>limite ${R(c.lim)}</small>`:''}</div>`}).join('')}<button class="fcat add" data-a="cat" data-v="${type}">${svgi('M12 5v14M5 12h14')}<b>Nova categoria</b></button></div>`};
@@ -4358,34 +4371,44 @@ V.split=()=>{const ym=today().slice(0,7),inc=baseInc(ym),l=D.tx.filter(x=>x.t===
 function isJur(x){return!!(x.jur||x.jp)}
 function jClean(tx){const ok=new Set(tx.filter(x=>x.jur).map(x=>x.id));return tx.filter(x=>!x.jp||ok.has(x.jp))}
 function jList(){return D.tx.filter(x=>x.jur).map(x=>{const pays=D.tx.filter(p=>p.jp===x.id),got=pays.reduce((s,p)=>s+p.v,0),back=x.jur.back,open=Math.max(0,Math.round((back-got)*100)/100),rate=back?(back-x.v)/back:0;
- return{id:x.id,n:x.jur.n,v:x.v,back,d:x.d,due:x.jur.due,pays,got,open,rate,gain:pays.reduce((s,p)=>s+p.v*rate,0)}}).sort((a,b)=>(a.due||'9').localeCompare(b.due||'9'))}
+ const daily=x.jur.daily||0,days=x.jur.days||0,passed=Math.round((new Date(today())-new Date(x.d))/864e5)-1;
+ const over=daily?Math.max(0,Math.round((Math.min(days,Math.max(0,passed))*daily-got)*100)/100):(x.jur.due&&x.jur.due<today()?open:0);
+ return{daily,days,over,paidDays:daily?Math.floor((got+.005)/daily):0,id:x.id,n:x.jur.n,v:x.v,back,d:x.d,due:x.jur.due,pays,got,open,rate,gain:pays.reduce((s,p)=>s+p.v*rate,0)}}).sort((a,b)=>(a.due||'9').localeCompare(b.due||'9'))}
 const jOpen=()=>jList().reduce((s,j)=>s+j.open,0);
 function jCat(t){const c=t==='out'?'juro':'juroin';if(!D.cats.some(x=>x.id===c))D.cats.push({id:c,n:t==='out'?'Juros: eu emprestei':'Juros: me pagaram',c:t==='out'?'#B07CFF':'#2FD3A5',t});return c}
-function jSheet(i){const x=D.tx.find(y=>y.id===i),pc=x?Math.round((x.jur.back/x.v-1)*10000)/100:'';
+function jDaily(i){const x=D.tx.find(y=>y.id===i);
+ sheet(x?'Editar diária':'Nova diária',F('Para quem','n',x?.jur.n||'','text','required')+F('Valor emprestado','v',x?.v||'','number','required')+F('Valor por dia','p',x?.jur.daily||'','number','required')+F('Quantos dias','q',x?.jur.days||'','number','required')+F('Data','d',x?.d||today(),'date','required'),
+ f=>{const v=Math.round(+f.v*100)/100,p=Math.round(+f.p*100)/100,q=Math.floor(+f.q),back=Math.round(p*q*100)/100;if(!(v>0&&p>0&&q>0))return false;if(back<v){alert('O total das diárias ('+R(back)+') é menor que o valor emprestado.');return false}
+  const d=f.d||today(),end=new Date(d+'T12:00');end.setDate(end.getDate()+q);
+  const n={...x,id:i||id(),t:'out',v,c:jCat('out'),d,desc:'Emprestei para: '+f.n+' (diária)',jur:{n:f.n,back,due:iso(end),daily:p,days:q}};D.tx=D.tx.filter(y=>y.id!==n.id).concat(n)})}
+function jSheet(i){if(D.tx.find(y=>y.id===i)?.jur.daily)return jDaily(i);const x=D.tx.find(y=>y.id===i),pc=x?Math.round((x.jur.back/x.v-1)*10000)/100:'';
  sheet(x?'Editar empréstimo':'Novo empréstimo',F('Para quem','n',x?.jur.n||'','text','required')+F('Valor emprestado','v',x?.v||'','number','required')+F('Juros (%)','r',pc,'number','required')+F('Data','d',x?.d||today(),'date','required')+F('Vencimento','due',x?.jur.due||'','date'),
  f=>{const v=Math.round(+f.v*100)/100,r=+f.r||0;if(!(v>0)||r<0)return false;const n={...x,id:i||id(),t:'out',v,c:jCat('out'),d:f.d||today(),desc:'Emprestei para: '+f.n,jur:{n:f.n,back:Math.round(v*(100+r))/100,due:f.due}};D.tx=D.tx.filter(y=>y.id!==n.id).concat(n)})}
 function jPay(i){const j=jList().find(y=>y.id===i);
- sheet('Receber de '+esc(j.n),F('Valor recebido','v',j.open.toFixed(2),'number','required')+F('Data','d',today(),'date','required'),
+ sheet('Receber de '+esc(j.n),F('Valor recebido','v',(j.daily?Math.min(j.open,j.over||j.daily):j.open).toFixed(2),'number','required')+F('Data','d',today(),'date','required'),
  f=>{const v=Math.round(+f.v*100)/100;if(!(v>0))return false;if(v>j.open+.005){alert('Falta receber '+R(j.open));return false}D.tx.push({id:id(),t:'in',v,c:jCat('in'),d:f.d||today(),desc:'Recebi de: '+j.n,jp:i})})}
 V.juros=()=>{const l=jList(),open=l.filter(j=>j.open>0),done=l.filter(j=>!j.open),t=today(),sm=(a,f)=>a.reduce((s,x)=>s+f(x),0);
- const out=sm(open,j=>j.v*j.open/j.back),gain=sm(l,j=>j.gain),next=sm(open,j=>j.open*j.rate),lent=sm(l,j=>j.v),total=sm(l,j=>j.back),late=sm(open.filter(j=>j.due&&j.due<t),j=>j.open);
+ const out=sm(open,j=>j.v*j.open/j.back),gain=sm(l,j=>j.gain),next=sm(open,j=>j.open*j.rate),lent=sm(l,j=>j.v),total=sm(l,j=>j.back),late=sm(open,j=>j.over);
  const tile=(n,v,c='')=>`<div class="jt"><small>${n}</small><b style="${c}">${v}</b></div>`;
  const ms=[5,4,3,2,1,0].map(k=>addM(t.slice(0,7),-k)),pays=l.flatMap(j=>j.pays.map(p=>({d:p.d,v:p.v,g:p.v*j.rate})));
  const acc=ms.map(m=>sm(pays.filter(p=>p.d.slice(0,7)<=m),p=>p.g)),top=Math.max(1,...acc),pts=acc.map((v,k)=>`${10+k*56},${90-v/top*75}`).join(' ');
  const flow=ms.map(m=>({a:sm(l.filter(j=>j.d.startsWith(m)),j=>j.v),b:sm(pays.filter(p=>p.d.startsWith(m)),p=>p.v)})),mx=Math.max(1,...flow.flatMap(x=>[x.a,x.b]));
  const labels=ms.map((m,k)=>`<text x="${10+k*56}" y="108" text-anchor="middle" font-size="10" fill="currentColor" opacity=".6">${m.slice(5)}/${m.slice(2,4)}</text>`).join('');
  const svg=b=>`<svg viewBox="-6 0 312 112" width="100%" role="img">${b}${labels}</svg>`;
- const item=j=>`<div class="ji"><div class="fr"><span>${esc(j.n)}<small>${br(j.d)}${j.due?' → '+br(j.due):''}</small></span><b>${R(j.open||j.back)}<small class="${j.open&&j.due&&j.due<t?'late':''}">${!j.open?'Quitado':j.due&&j.due<t?'Atrasado':'A receber'}</small></b></div><div class="fbar"><i style="width:${Math.min(100,j.got/j.back*100)}%;background:#2FD3A5"></i></div><div class="jm"><span>Emprestado ${R(j.v)}</span><span>Lucro ${R(j.back-j.v)} · ${Math.round((j.back/j.v-1)*1000)/10}%</span></div><div class="ja">${j.open?`<button class="fb fp" data-a="jpay" data-i="${j.id}">Receber</button>`:''}<button class="fb" data-a="jedit" data-i="${j.id}">Editar</button><button class="fb" data-a="jdel" data-i="${j.id}">Excluir</button></div></div>`;
- return`<div class="fhero jh"><small>Me devem · a receber</small><div class="fbig">${R(sm(open,j=>j.open))}</div><small>Lucro previsto ${R(next)}</small></div><div class="jg">${tile('Na rua',R(out))}${tile('Lucro realizado',R(gain),'color:#2FD3A5')}${tile('Margem de lucro',(total?Math.round((total-lent)/total*1000)/10:0)+'%')}${tile('Retorno',(lent?Math.round((total-lent)/lent*1000)/10:0)+'%')}${tile('Total emprestado',R(lent))}${tile('Em atraso',R(late),late?'color:#E24B4B':'')}</div><button class="fb fp" data-a="jnew" style="width:100%;margin-bottom:12px">Novo empréstimo</button>`
+ const item=j=>`<div class="ji"><div class="fr"><span>${esc(j.n)}<small>${br(j.d)}${j.due?' → '+br(j.due):''}</small></span><b>${R(j.open||j.back)}<small class="${j.open&&j.over?'late':''}">${!j.open?'Quitado':j.over?'Atrasado '+R(j.over):j.daily?'Em dia':'A receber'}</small></b></div><div class="fbar"><i style="width:${Math.min(100,j.got/j.back*100)}%;background:#2FD3A5"></i></div><div class="jm"><span>Emprestado ${R(j.v)}</span><span>Lucro ${R(j.back-j.v)} · ${Math.round((j.back/j.v-1)*1000)/10}%</span></div>${j.daily?`<div class="jm"><span>${R(j.daily)} por dia</span><span>${j.paidDays} de ${j.days} diárias</span></div>`:''}<div class="ja">${j.open?`<button class="fb fp" data-a="jpay" data-i="${j.id}">${j.daily?'Receber diária':'Receber'}</button>`:''}<button class="fb" data-a="jedit" data-i="${j.id}">Editar</button><button class="fb" data-a="jdel" data-i="${j.id}">Excluir</button></div></div>`;
+ return`<div class="fhero jh"><small>Me devem · a receber</small><div class="fbig">${R(sm(open,j=>j.open))}</div><small>Lucro previsto ${R(next)}</small></div><div class="jg">${tile('Na rua',R(out))}${tile('Lucro realizado',R(gain),'color:#2FD3A5')}${tile('Margem de lucro',(total?Math.round((total-lent)/total*1000)/10:0)+'%')}${tile('Retorno',(lent?Math.round((total-lent)/lent*1000)/10:0)+'%')}${tile('Total emprestado',R(lent))}${tile('Em atraso',R(late),late?'color:#E24B4B':'')}</div><button class="fb fp" data-a="jnew" style="width:100%;margin-bottom:8px">Novo empréstimo</button><button class="fb" data-a="jday" style="width:100%;margin-bottom:12px">Nova diária</button>`
  +(open.length?card('Em aberto',open.map(item).join('')):'')
  +card('Lucro acumulado',svg(`<polygon points="10,90 ${pts} 290,90" fill="#2FD3A522"/><polyline points="${pts}" fill="none" stroke="#2FD3A5" stroke-width="3" stroke-linejoin="round"/>`))
  +card('Emprestado × recebido',svg(flow.map((x,k)=>`<rect x="${k*56-2}" y="${90-x.a/mx*75}" width="11" height="${x.a/mx*75}" rx="3" fill="#B07CFF"/><rect x="${11+k*56}" y="${90-x.b/mx*75}" width="11" height="${x.b/mx*75}" rx="3" fill="#2FD3A5"/>`).join('')))
  +card('Calculadora',`<div class="jc"><label>Valor<input id="jcv" type="number" inputmode="decimal" placeholder="0,00"></label><label>Juros % ao mês<input id="jcr" type="number" inputmode="decimal" placeholder="0"></label><label>Meses<input id="jcm" type="number" inputmode="numeric" value="1"></label></div><div id="jco" class="jg"></div>`)
+ +card('Simular diária',`<div class="jc"><label>Valor<input id="jdv" type="number" inputmode="decimal" placeholder="0,00"></label><label>Por dia<input id="jdp" type="number" inputmode="decimal" placeholder="0,00"></label><label>Dias<input id="jdq" type="number" inputmode="numeric" placeholder="0"></label></div><div id="jdo" class="jg"></div>`)
  +(done.length?card('Quitados',done.map(item).join('')):'')};
+document.addEventListener('input',e=>{if(!/^jd[vpq]$/.test(e.target.id))return;const n=k=>+document.getElementById(k).value||0,v=n('jdv'),tot=n('jdp')*n('jdq');
+ document.getElementById('jdo').innerHTML=[['Recebe',R(tot)],['Lucro',R(tot-v)],['Retorno',(v?Math.round((tot-v)/v*1000)/10:0)+'%'],['Recupera o valor em',n('jdp')?Math.ceil(v/n('jdp'))+' dias':'—']].map(([a,b])=>`<div class="jt"><small>${a}</small><b>${b}</b></div>`).join('')});
 document.addEventListener('input',e=>{if(!/^jc[vrm]$/.test(e.target.id))return;const n=k=>+document.getElementById(k).value||0,v=n('jcv'),g=v*n('jcr')/100*n('jcm');
  document.getElementById('jco').innerHTML=[['Recebe',v+g],['Lucro',g],['Por parcela',(v+g)/Math.max(1,n('jcm'))]].map(([a,b])=>`<div class="jt"><small>${a}</small><b>${R(b)}</b></div>`).join('')});
 document.addEventListener('click',e=>{const el=e.target.closest('#fin [data-a^="j"]');if(!el)return;const a=el.dataset.a,i=el.dataset.i;
- if(a==='jnew')jSheet();if(a==='jedit')jSheet(i);if(a==='jpay')jPay(i);
+ if(a==='jnew')jSheet();if(a==='jday')jDaily();if(a==='jedit')jSheet(i);if(a==='jpay')jPay(i);
  if(a==='jdel'&&confirm('Excluir este empréstimo e os recebimentos dele?')){D.tx=D.tx.filter(x=>x.id!==i&&x.jp!==i);save()}});
 document.head.insertAdjacentHTML('beforeend','<style>#fin .jh{text-align:center;background:linear-gradient(145deg,#3b2a6b,#12131c)}#fin .jg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}#fin .jt{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:12px;text-align:center}#fin .jt small{display:block;color:var(--ink-soft);font-size:11px}#fin .jt b{font-size:16px}#fin .ji{padding:10px 0;border-bottom:1px solid var(--line)}#fin .ji:last-child{border:0}#fin .ji .fr b{text-align:right}#fin .ji .fr b small{display:block;font-weight:500}#fin .ji .late{color:#E24B4B}#fin .jm{display:flex;justify-content:space-between;font-size:11px;color:var(--ink-soft);margin:6px 0}#fin .ja{display:flex;gap:6px}#fin .ja button{flex:1}#fin .jc{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:8px}#fin .jc input{width:100%;box-sizing:border-box}</style>');
 // Saúde financeira: nota de 0 a 100 sobre janelas de 30 dias.
