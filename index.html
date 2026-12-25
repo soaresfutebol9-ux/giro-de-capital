@@ -3864,7 +3864,7 @@ function catSheet(i,t){const c=D.cats.find(y=>y.id===i)||{t,n:'',c:COL[D.cats.le
 function show(){const on=!!uid&&mode==='fin';$('#fin').style.display=on?'block':'none';$('#finNav').style.display=on?'flex':'none'}
 document.addEventListener('click',e=>{if(e.target.id==='finDrawer'){e.target.style.display='none';return}
  const el=e.target.closest('[data-a]');if(!el||!el.closest('#fin,#finNav,#finDrawer,#finSheet,#finMenu'))return;const{a,v,i}=el.dataset;
- if(a==='menu')$('#finDrawer').style.display='block';
+ if(a==='menu'){const n=$('#finDrawer .neg');if(n){n.hidden=true;n.previousElementSibling.setAttribute('aria-expanded','false')}$('#finDrawer').style.display='block'}
  else $('#finDrawer').style.display='none';
  if(a==='go'){mode=v;show()}if(a==='perfil'){mode='fin';tab='profile';show();render()}
  if(a==='tab'){tab=v;render();const w=$('#fin .w');w.classList.remove('fin-in');void w.offsetWidth;w.classList.add('fin-in');$('#fin').scrollTop=0}if(a==='type'){type=v;render()}if(a==='per'){per=v;render()}
@@ -4376,14 +4376,39 @@ function jList(){return D.tx.filter(x=>x.jur).map(x=>{const pays=D.tx.filter(p=>
  return{daily,days,over,paidDays:daily?Math.floor((got+.005)/daily):0,id:x.id,n:x.jur.n,v:x.v,back,d:x.d,due:x.jur.due,pays,got,open,rate,gain:pays.reduce((s,p)=>s+p.v*rate,0)}}).sort((a,b)=>(a.due||'9').localeCompare(b.due||'9'))}
 const jOpen=()=>jList().reduce((s,j)=>s+j.open,0);
 function jCat(t){const c=t==='out'?'juro':'juroin';if(!D.cats.some(x=>x.id===c))D.cats.push({id:c,n:t==='out'?'Juros: eu emprestei':'Juros: me pagaram',c:t==='out'?'#B07CFF':'#2FD3A5',t});return c}
-function jDaily(i){const x=D.tx.find(y=>y.id===i);
- sheet(x?'Editar diária':'Nova diária',F('Para quem','n',x?.jur.n||'','text','required')+F('Valor emprestado','v',x?.v||'','number','required')+F('Valor por dia','p',x?.jur.daily||'','number','required')+F('Quantos dias','q',x?.jur.days||'','number','required')+F('Data','d',x?.d||today(),'date','required'),
- f=>{const v=Math.round(+f.v*100)/100,p=Math.round(+f.p*100)/100,q=Math.floor(+f.q),back=Math.round(p*q*100)/100;if(!(v>0&&p>0&&q>0))return false;if(back<v){alert('O total das diárias ('+R(back)+') é menor que o valor emprestado.');return false}
-  const d=f.d||today(),end=new Date(d+'T12:00');end.setDate(end.getDate()+q);
-  const n={...x,id:i||id(),t:'out',v,c:jCat('out'),d,desc:'Emprestei para: '+f.n+' (diária)',jur:{n:f.n,back,due:iso(end),daily:p,days:q}};D.tx=D.tx.filter(y=>y.id!==n.id).concat(n)})}
-function jSheet(i){if(D.tx.find(y=>y.id===i)?.jur.daily)return jDaily(i);const x=D.tx.find(y=>y.id===i),pc=x?Math.round((x.jur.back/x.v-1)*10000)/100:'';
- sheet(x?'Editar empréstimo':'Novo empréstimo',F('Para quem','n',x?.jur.n||'','text','required')+F('Valor emprestado','v',x?.v||'','number','required')+F('Juros (%)','r',pc,'number','required')+F('Data','d',x?.d||today(),'date','required')+F('Vencimento','due',x?.jur.due||'','date'),
- f=>{const v=Math.round(+f.v*100)/100,r=+f.r||0;if(!(v>0)||r<0)return false;const n={...x,id:i||id(),t:'out',v,c:jCat('out'),d:f.d||today(),desc:'Emprestei para: '+f.n,jur:{n:f.n,back:Math.round(v*(100+r))/100,due:f.due}};D.tx=D.tx.filter(y=>y.id!==n.id).concat(n)})}
+function jSheet(i,pre={}){const x=D.tx.find(y=>y.id===i),j=x?.jur,mode=x?(j.daily?'d':'u'):pre.m||'u',pc=x&&!j.daily?Math.round((j.back/x.v-1)*10000)/100:pre.r||'';
+ const chips=(name,l,s)=>`<div class="jch">${l.map(n=>`<button type="button" data-jc="${name}" data-n="${n}">${n}${s}</button>`).join('')}</div>`;
+ const inp=(l,n,v,t='number',x='')=>`<label>${l}<input name="${n}" type="${t}" value="${esc(v)}" ${t==='number'?'step="0.01" min="0" inputmode="decimal"':''} ${x}></label>`;
+ sheet(x?'Editar empréstimo':'Novo empréstimo',`<div class="jsf" data-m="${mode}"><input type="hidden" name="m" value="${mode}">
+ <div class="jsg">${[['u','Data única'],['d','Diária']].map(([k,n])=>`<button type="button" data-jm="${k}">${n}</button>`).join('')}</div>
+ ${inp('Para quem','n',j?.n||'','text','required')}${inp('Valor emprestado','v',x?.v||pre.v||'','number','required')}
+ <div class="mu">${inp('Juros (%)','r',pc)}${chips('r',[10,20,30,40],'%')}${inp('Vencimento','due',mode==='u'?j?.due||'':'','date')}</div>
+ <div class="md">${inp('Valor por dia','p',j?.daily||pre.p||'')}${inp('Quantos dias','q',j?.days||pre.q||'')}${chips('q',[10,15,20,30],' dias')}</div>
+ ${inp('Data','d',x?.d||today(),'date','required')}<div class="jpv" aria-live="polite"></div></div>`,
+ f=>{const c=jCalc(f),d=f.d||today(),v=c.v;if(!(v>0))return false;
+  if(f.m==='d'){if(!(c.p>0&&c.q>0)){alert('Informe o valor por dia e a quantidade de dias.');return false}if(c.back<v){alert('O total das diárias é menor que o valor emprestado.');return false}}else if(c.back<v)return false;
+  const jur={n:f.n,back:c.back,due:f.m==='d'?c.end:f.due,...(f.m==='d'?{daily:c.p,days:c.q}:{})};
+  const n={...x,id:i||id(),t:'out',v,c:jCat('out'),d,desc:'Emprestei para: '+f.n+(f.m==='d'?' (diária)':''),jur};D.tx=D.tx.filter(y=>y.id!==n.id).concat(n)});
+ setTimeout(jPreview)}
+function jCalc(f){const v=Math.round(+f.v*100)/100||0,p=Math.round(+f.p*100)/100||0,q=Math.floor(+f.q)||0,daily=f.m==='d',back=Math.round((daily?p*q:v*(100+(+f.r||0))/100)*100)/100,e=new Date((f.d||today())+'T12:00');e.setDate(e.getDate()+q);return{v,p,q,back,end:daily?iso(e):f.due}}
+function jCalculator(){const chips=(name,l,t)=>`<div class="jch">${l.map(n=>`<button type="button" data-jc="${name}" data-n="${n}">${n}${t}</button>`).join('')}</div>`,inp=(l,n,v='')=>`<label>${l}<input name="${n}" type="number" step="0.01" min="0" inputmode="decimal" value="${v}"></label>`;
+ sheet('Calculadora',`<div class="jsf" data-m="u" data-calc="1"><input type="hidden" name="m" value="u">
+ <div class="jsg">${[['u','Data única'],['d','Diária']].map(([k,n])=>`<button type="button" data-jm="${k}">${n}</button>`).join('')}</div>
+ <div class="jres" aria-live="polite"></div>${inp('Valor emprestado','v')}${chips('v',[100,200,500,1000],'')}
+ <div class="mu">${inp('Juros ao mês (%)','r')}${chips('r',[10,20,30,40],'%')}${inp('Meses','k',1)}${chips('k',[1,2,3,6],'x')}</div>
+ <div class="md">${inp('Valor por dia','p')}${inp('Quantos dias','q')}${chips('q',[10,15,20,30],' dias')}</div>
+ <button type="button" class="fb fp" data-ju="1">Criar empréstimo com esses valores</button></div>`);setTimeout(jPreview)}
+function jResult(box,f){const v=+f.v||0,d=f.m==='d',p=+f.p||0,q=Math.floor(+f.q)||0,k=+f.k||1,back=d?p*q:v*(1+(+f.r||0)*k/100),gain=back-v,ok=v>0&&back>0,pc=n=>Math.round(n*1000)/10+'%',row=(a,b)=>`<div><span>${a}</span><b>${b}</b></div>`;
+ box.querySelector('.jres').innerHTML=`<div class="jbig"><span>Você recebe</span><b>${ok?R(back):R(0)}</b></div><div class="jbar"><i style="width:${ok?Math.min(100,v/back*100):0}%"></i></div><div class="jpv">${row('Lucro',ok?R(gain):'—')+row('Retorno',ok?pc(gain/v):'—')+row('Margem',ok?pc(gain/back):'—')+(d?row('Recupera o valor em',ok&&p?Math.ceil(v/p)+' dias':'—')+row('Lucro por dia',ok&&q?R(gain/q):'—')+row('Duração',q?q+' dias':'—'):row('Por mês',ok?R(back/k):'—')+row('Lucro por mês',ok?R(gain/k):'—')+row('Prazo',k+(k===1?' mês':' meses')))}</div>`}
+document.addEventListener('click',e=>{if(!e.target.closest('[data-ju]'))return;const box=document.querySelector('.jsf'),f={};box.querySelectorAll('input[name]').forEach(i=>f[i.name]=i.value);
+ jSheet(null,{m:f.m,v:f.v,p:f.p,q:f.q,r:f.r?(+f.r)*(+f.k||1):''})});
+function jPreview(){const box=document.querySelector('.jsf');if(!box)return;const el=box.closest('form')||box,f={};el.querySelectorAll('input[name]').forEach(i=>f[i.name]=i.value);
+ if(box.dataset.calc)return jResult(box,f);const c=jCalc(f),gain=c.back-c.v,ok=c.v>0&&c.back>0,row=(a,b)=>`<div><span>${a}</span><b>${b}</b></div>`;
+ box.querySelector('.jpv').innerHTML=row('Você recebe',ok?R(c.back):'—')+row('Lucro',ok?R(gain):'—')+row('Retorno',ok?Math.round(gain/c.v*1000)/10+'%':'—')+row(f.m==='d'?'Termina em':'Vence em',c.end&&(f.m!=='d'||c.q)?br(c.end):'—')}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-jm],[data-jc]');if(!b)return;e.preventDefault();const box=b.closest('.jsf');
+ if(b.dataset.jm){box.dataset.m=b.dataset.jm;box.querySelector('[name="m"]').value=b.dataset.jm}else box.querySelector(`[name="${b.dataset.jc}"]`).value=b.dataset.n;jPreview()});
+document.addEventListener('input',e=>{if(e.target.closest('.jsf'))setTimeout(jPreview)});
+document.head.insertAdjacentHTML('beforeend','<style>.jsf{display:flex;flex-direction:column;gap:10px}.jsf .mu,.jsf .md{display:flex;flex-direction:column;gap:10px}.jsf[data-m="u"] .md,.jsf[data-m="d"] .mu{display:none}.jsf .jsg{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:16px;border:1px solid var(--line)}.jsf .jsg button,.jsf .jch button{border:0;background:none;color:var(--ink-soft);font:700 14px inherit;padding:11px 4px;border-radius:12px}.jsf[data-m="u"] [data-jm="u"],.jsf[data-m="d"] [data-jm="d"]{background:linear-gradient(145deg,#7c5cfc,#4b3aa8);color:#fff}.jsf .jch{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.jsf .jch button{border:1px solid var(--line);font-size:12px;padding:8px 2px}.jsf .jpv{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:16px;border-radius:18px;color:#fff;background:linear-gradient(145deg,#3b2a6b,#12131c);text-align:center}.jsf .jpv span{display:block;font-size:11px;opacity:.7}.jsf .jpv b{font-size:17px}</style>');
 function jPay(i){const j=jList().find(y=>y.id===i);
  sheet('Receber de '+esc(j.n),F('Valor recebido','v',(j.daily?Math.min(j.open,j.over||j.daily):j.open).toFixed(2),'number','required')+F('Data','d',today(),'date','required'),
  f=>{const v=Math.round(+f.v*100)/100;if(!(v>0))return false;if(v>j.open+.005){alert('Falta receber '+R(j.open));return false}D.tx.push({id:id(),t:'in',v,c:jCat('in'),d:f.d||today(),desc:'Recebi de: '+j.n,jp:i})})}
@@ -4396,19 +4421,13 @@ V.juros=()=>{const l=jList(),open=l.filter(j=>j.open>0),done=l.filter(j=>!j.open
  const labels=ms.map((m,k)=>`<text x="${10+k*56}" y="108" text-anchor="middle" font-size="10" fill="currentColor" opacity=".6">${m.slice(5)}/${m.slice(2,4)}</text>`).join('');
  const svg=b=>`<svg viewBox="-6 0 312 112" width="100%" role="img">${b}${labels}</svg>`;
  const item=j=>`<div class="ji"><div class="fr"><span>${esc(j.n)}<small>${br(j.d)}${j.due?' → '+br(j.due):''}</small></span><b>${R(j.open||j.back)}<small class="${j.open&&j.over?'late':''}">${!j.open?'Quitado':j.over?'Atrasado '+R(j.over):j.daily?'Em dia':'A receber'}</small></b></div><div class="fbar"><i style="width:${Math.min(100,j.got/j.back*100)}%;background:#2FD3A5"></i></div><div class="jm"><span>Emprestado ${R(j.v)}</span><span>Lucro ${R(j.back-j.v)} · ${Math.round((j.back/j.v-1)*1000)/10}%</span></div>${j.daily?`<div class="jm"><span>${R(j.daily)} por dia</span><span>${j.paidDays} de ${j.days} diárias</span></div>`:''}<div class="ja">${j.open?`<button class="fb fp" data-a="jpay" data-i="${j.id}">${j.daily?'Receber diária':'Receber'}</button>`:''}<button class="fb" data-a="jedit" data-i="${j.id}">Editar</button><button class="fb" data-a="jdel" data-i="${j.id}">Excluir</button></div></div>`;
- return`<div class="fhero jh"><small>Me devem · a receber</small><div class="fbig">${R(sm(open,j=>j.open))}</div><small>Lucro previsto ${R(next)}</small></div><div class="jg">${tile('Na rua',R(out))}${tile('Lucro realizado',R(gain),'color:#2FD3A5')}${tile('Margem de lucro',(total?Math.round((total-lent)/total*1000)/10:0)+'%')}${tile('Retorno',(lent?Math.round((total-lent)/lent*1000)/10:0)+'%')}${tile('Total emprestado',R(lent))}${tile('Em atraso',R(late),late?'color:#E24B4B':'')}</div><button class="fb fp" data-a="jnew" style="width:100%;margin-bottom:8px">Novo empréstimo</button><button class="fb" data-a="jday" style="width:100%;margin-bottom:12px">Nova diária</button>`
+ return`<div class="fhero jh"><small>Valor a receber</small><div class="fbig">${R(sm(open,j=>j.open))}</div><small class="jprev">Lucro previsto ${R(next)}</small></div><div class="jg"><button class="fb fp" data-a="jnew">Novo empréstimo</button><button class="fb jcb" data-a="jcalc">Calculadora</button>${tile('Na rua',R(out),'color:#FF6B6B')}${tile('Lucro realizado',R(gain),'color:#2FD3A5')}${tile('Margem de lucro',(total?Math.round((total-lent)/total*1000)/10:0)+'%')}${tile('Retorno',(lent?Math.round((total-lent)/lent*1000)/10:0)+'%')}${tile('Total emprestado',R(lent))}${tile('Em atraso',R(late),late?'color:#E24B4B':'')}</div>`
  +(open.length?card('Em aberto',open.map(item).join('')):'')
  +card('Lucro acumulado',svg(`<polygon points="10,90 ${pts} 290,90" fill="#2FD3A522"/><polyline points="${pts}" fill="none" stroke="#2FD3A5" stroke-width="3" stroke-linejoin="round"/>`))
  +card('Emprestado × recebido',svg(flow.map((x,k)=>`<rect x="${k*56-2}" y="${90-x.a/mx*75}" width="11" height="${x.a/mx*75}" rx="3" fill="#B07CFF"/><rect x="${11+k*56}" y="${90-x.b/mx*75}" width="11" height="${x.b/mx*75}" rx="3" fill="#2FD3A5"/>`).join('')))
- +card('Calculadora',`<div class="jc"><label>Valor<input id="jcv" type="number" inputmode="decimal" placeholder="0,00"></label><label>Juros % ao mês<input id="jcr" type="number" inputmode="decimal" placeholder="0"></label><label>Meses<input id="jcm" type="number" inputmode="numeric" value="1"></label></div><div id="jco" class="jg"></div>`)
- +card('Simular diária',`<div class="jc"><label>Valor<input id="jdv" type="number" inputmode="decimal" placeholder="0,00"></label><label>Por dia<input id="jdp" type="number" inputmode="decimal" placeholder="0,00"></label><label>Dias<input id="jdq" type="number" inputmode="numeric" placeholder="0"></label></div><div id="jdo" class="jg"></div>`)
  +(done.length?card('Quitados',done.map(item).join('')):'')};
-document.addEventListener('input',e=>{if(!/^jd[vpq]$/.test(e.target.id))return;const n=k=>+document.getElementById(k).value||0,v=n('jdv'),tot=n('jdp')*n('jdq');
- document.getElementById('jdo').innerHTML=[['Recebe',R(tot)],['Lucro',R(tot-v)],['Retorno',(v?Math.round((tot-v)/v*1000)/10:0)+'%'],['Recupera o valor em',n('jdp')?Math.ceil(v/n('jdp'))+' dias':'—']].map(([a,b])=>`<div class="jt"><small>${a}</small><b>${b}</b></div>`).join('')});
-document.addEventListener('input',e=>{if(!/^jc[vrm]$/.test(e.target.id))return;const n=k=>+document.getElementById(k).value||0,v=n('jcv'),g=v*n('jcr')/100*n('jcm');
- document.getElementById('jco').innerHTML=[['Recebe',v+g],['Lucro',g],['Por parcela',(v+g)/Math.max(1,n('jcm'))]].map(([a,b])=>`<div class="jt"><small>${a}</small><b>${R(b)}</b></div>`).join('')});
 document.addEventListener('click',e=>{const el=e.target.closest('#fin [data-a^="j"]');if(!el)return;const a=el.dataset.a,i=el.dataset.i;
- if(a==='jnew')jSheet();if(a==='jday')jDaily();if(a==='jedit')jSheet(i);if(a==='jpay')jPay(i);
+ if(a==='jnew')jSheet();if(a==='jcalc')jCalculator();if(a==='jedit')jSheet(i);if(a==='jpay')jPay(i);
  if(a==='jdel'&&confirm('Excluir este empréstimo e os recebimentos dele?')){D.tx=D.tx.filter(x=>x.id!==i&&x.jp!==i);save()}});
 document.head.insertAdjacentHTML('beforeend','<style>#fin .jh{text-align:center;background:linear-gradient(145deg,#3b2a6b,#12131c)}#fin .jg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}#fin .jt{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:12px;text-align:center}#fin .jt small{display:block;color:var(--ink-soft);font-size:11px}#fin .jt b{font-size:16px}#fin .ji{padding:10px 0;border-bottom:1px solid var(--line)}#fin .ji:last-child{border:0}#fin .ji .fr b{text-align:right}#fin .ji .fr b small{display:block;font-weight:500}#fin .ji .late{color:#E24B4B}#fin .jm{display:flex;justify-content:space-between;font-size:11px;color:var(--ink-soft);margin:6px 0}#fin .ja{display:flex;gap:6px}#fin .ja button{flex:1}#fin .jc{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:8px}#fin .jc input{width:100%;box-sizing:border-box}</style>');
 // Saúde financeira: nota de 0 a 100 sobre janelas de 30 dias.
@@ -4808,5 +4827,14 @@ html[data-theme="dark"] .fring>div>b{color:#fff!important;-webkit-text-fill-colo
 #fin .herocal .cnext{margin:0 0 18px;font-size:13px;text-align:center}
 #fin .herocal .cnext b{display:block;font-size:20px;margin-top:2px}
 </style>
+<style>
+/* subitens de Negócios menores */
+#finDrawer nav .neg>button{min-height:0!important;padding-top:6px!important;padding-bottom:6px!important;font-size:13px!important}
+#finDrawer nav .neg>button>i{width:28px!important;height:28px!important;min-width:28px}
+#finDrawer nav .neg>button>i svg{width:15px!important;height:15px!important}
+</style>
+<style>#fin .jh .jprev{color:#2FD3A5!important;-webkit-text-fill-color:#2FD3A5;font-weight:700}</style>
+<style>#fin .jg .jcb{border:1px solid #7c5cfc88}.jsf .jres{padding:18px 14px;border-radius:20px;color:#fff;background:linear-gradient(145deg,#3b2a6b,#12131c);text-align:center}.jsf .jres .jpv{grid-template-columns:repeat(3,1fr);padding:0;background:none}.jsf .jres .jpv b{font-size:14px}.jsf .jbig span{display:block;font-size:12px;opacity:.7}.jsf .jbig b{font-size:32px}.jsf .jbar{height:8px;border-radius:8px;background:#2FD3A5;margin:12px 0 14px;overflow:hidden}.jsf .jbar i{display:block;height:100%;background:#B07CFF}</style>
+<style>.jsf .jres .jpv b,.jsf .jres .jpv b *{font-size:14px!important}.jsf .jres .jbig b,.jsf .jres .jbig b *{font-size:32px!important}</style>
 </body>
 </html>
