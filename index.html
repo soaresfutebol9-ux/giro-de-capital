@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <title>Giro de Capital</title>
 
 <!-- PWA: instalação e ícone na tela inicial -->
@@ -4922,5 +4922,52 @@ html[data-theme="dark"] .fring>div>b{color:#fff!important;-webkit-text-fill-colo
 <style>.jsf .jres .jpv b,.jsf .jres .jpv b *{font-size:14px!important}.jsf .jres .jbig b,.jsf .jres .jbig b *{font-size:32px!important}</style>
 <style>#hov i,#hov .hop i{display:flex;font-style:normal}#hov i svg,#fin .htr svg{display:block;width:18px!important;height:18px!important;flex:none;fill:none;stroke:currentColor;stroke-width:2}</style>
 <style>#fin .hit .hend>b{display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;gap:3px;white-space:nowrap!important}#fin .hit .hend>b *{display:inline!important;white-space:nowrap!important;margin:0!important}</style>
+<style id="design-system">
+/* Design System: tokens centrais. Cores e fundos continuam vindo da Personalização. */
+:root{
+  --r-sm:12px; --r-md:16px; --r-lg:22px; --r-pill:999px;
+  --space-card:18px; --control-h:48px;
+  --shadow-card:0 1px 2px #11151f0d,0 12px 28px -20px #11151f55;
+  --ease:cubic-bezier(.22,1,.36,1);
+}
+body{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+h1,h2,h3{letter-spacing:-.02em;text-wrap:balance}
+
+/* Valores financeiros alinhados */
+.tabular,.fbig,.sbig,.chip .value,#fin .fr b,#fin .ft b,#fin .hend>b{font-variant-numeric:tabular-nums}
+
+/* Superfícies */
+.card,.chip,#fin .fc,#fin .ft,#fin .hit,#fin .jt{border:1px solid var(--line)}
+.card,#fin .fc{border-radius:var(--r-lg)}
+.chip,#fin .ft,#fin .jt{border-radius:var(--r-md)}
+.card,.chip{box-shadow:var(--shadow-card)}
+.card{padding:var(--space-card) 16px 12px}
+.hero-card,#fin .fhero{border-radius:28px}
+.sheet,#finSheet>div{border-radius:28px}
+
+/* Títulos */
+.card .title,#fin .fc h3{font-size:15px;font-weight:800}
+.pill-label{text-transform:none;letter-spacing:0;font-size:12px}
+.field label{font-size:12px}
+
+/* Botões */
+.auth-btn,.btn-primary,.confirm-ok{min-height:var(--control-h);border-radius:var(--r-md)}
+#fin button.fb{min-height:42px;border-radius:var(--r-sm)}
+button{-webkit-tap-highlight-color:transparent}
+.auth-btn,.btn-primary,.pill,#fin .fb{transition:transform .15s var(--ease),filter .15s,background-color .2s,border-color .2s}
+.auth-btn:active,.btn-primary:active,.pill:active,#fin .fb:active{transform:scale(.97)}
+@media(hover:hover){.auth-btn:hover,.btn-primary:hover,#fin .fb:hover{filter:brightness(1.06)}}
+button:disabled{opacity:.55;cursor:default}
+
+/* Campos */
+input:not([type=range]):not([type=checkbox]):not([type=radio]):not([type=color]),select,textarea{border-radius:14px}
+@media(pointer:coarse){
+  input[type=text],input[type=email],input[type=password],input[type=search],input[type=date],select,textarea{font-size:16px!important}
+}
+
+/* Acessibilidade */
+:is(button,a,input,select,textarea,[tabindex]):focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition-duration:.01ms!important}}
+</style>
 </body>
 </html>
