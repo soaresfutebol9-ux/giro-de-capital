@@ -3655,29 +3655,30 @@ function fixLoans(){if(D.loanFix)return false;const ym=today().slice(0,7),loans=
  D.loanFix=1;return true}
 // Empréstimo e Histórico: cada empréstimo tem exatamente um lançamento de entrada.
 // Refaz os vínculos dos registros antigos. Pode rodar várias vezes sem duplicar.
-function relink(){let ch=false;const ids=new Set((D.plans||[]).map(p=>p.id));
+function relink(){let ch=false;
+ // Remove as parcelas antigas criadas por estimativa (ids pg_): descontavam do saldo dinheiro pago fora do app.
+ const antes=D.tx.length;D.tx=D.tx.filter(x=>!String(x.id).startsWith('pg_'));ch=D.tx.length!==antes;const ids=new Set((D.plans||[]).map(p=>p.id));
  D.tx.forEach(x=>{if(x.ref?.p&&!ids.has(x.ref.p)){delete x.ref;delete x.fix;ch=true}});
  (D.plans||[]).filter(p=>p.total).forEach(p=>{const mine=()=>D.tx.filter(x=>x.ref?.p===p.id),count=()=>mine().reduce((s,x)=>s+(x.ref.k||0),0),name=billNorm(p.n);
   const cand=D.tx.filter(x=>x.t==='out'&&!x.ref&&Math.abs(x.v-p.v)<.01&&((name.length>2&&billNorm(x.desc).includes(name))||(p.loan&&/emprestimo/.test(billNorm(cat(x.c).n+' '+x.desc))))).sort((a,b)=>a.d.localeCompare(b.d));
   let n=count();cand.forEach(x=>{if(n>=p.total)return;x.ref={p:p.id,k:1,n:1};x.fix=1;n++;ch=true});
   if(n>(p.paid||0)){const d=Math.min(p.total,n)-(p.paid||0);p.paid+=d;p.next=addM(p.next,d);ch=true}
-  if(!p.loan)return;
-  // Empréstimo: toda parcela marcada como paga precisa existir no Histórico.
-  const used=new Set(mine().map(x=>x.d.slice(0,7)));let m=addM(p.next,-1);if(m>today().slice(0,7))m=today().slice(0,7);
-  for(let miss=p.paid-n;miss>0;m=addM(m,-1)){if(used.has(m))continue;const last=new Date(+m.slice(0,4),+m.slice(5),0).getDate(),d=m+'-'+String(Math.min(p.day||1,last)).padStart(2,'0');
-   D.tx.push({id:'pg_'+p.id+'_'+m,t:'out',v:p.v,c:p.c,d:d<today()?d:today(),desc:p.n,fix:1,ref:{p:p.id,k:1,n:1,auto:1}});miss--;ch=true}
-  const e=D.tx.find(x=>x.loan===p.id),first=mine().map(x=>x.d).sort()[0];if(e&&e.id==='ln_'+p.id&&first&&first<e.d){e.d=first;ch=true}});
+ });
  return ch}
 function syncLoans(){try{if(!localStorage.getItem(key()+'_antes'))localStorage.setItem(key()+'_antes',JSON.stringify(D))}catch(e){}
- let ch=false;const loans=(D.plans||[]).filter(p=>p.loan&&p.got>0),ids=new Set(loans.map(p=>p.id)),n0=D.tx.length;
- D.tx=D.tx.filter(x=>!x.loan||ids.has(x.loan));ch=D.tx.length!==n0;
- loans.forEach(p=>{const desc='Empréstimo '+p.n,same=x=>x.t==='in'&&!x.loan&&x.desc===desc&&Math.abs(x.v-p.got)<.01;
+ let ch=relink();const loans=(D.plans||[]).filter(p=>p.loan&&p.got>0),ids=new Set(loans.map(p=>p.id)),n0=D.tx.length;
+ D.tx=D.tx.filter(x=>!x.loan||ids.has(x.loan));ch=ch||D.tx.length!==n0;
+ loans.forEach(p=>{
+  // Empréstimo anterior ao app (parcelas pagas fora dele): o dinheiro recebido não entra no saldo.
+  if(p.old===undefined){p.old=(p.paid||0)>D.tx.reduce((s,x)=>s+(x.ref?.p===p.id?x.ref.k||0:0),0);ch=true}
+  if(p.old){const n1=D.tx.length;D.tx=D.tx.filter(x=>x.id!=='ln_'+p.id);if(D.tx.length!==n1)ch=true;return}
+  const desc='Empréstimo '+p.n,same=x=>x.t==='in'&&!x.loan&&x.desc===desc&&Math.abs(x.v-p.got)<.01;
   let e=D.tx.find(x=>x.loan===p.id)||D.tx.find(same);
   if(!e){const old=(D.loanFixRemoved||[]).find(same),c=D.cats.find(c=>c.id==='i3')||D.cats.find(c=>c.t==='in');
    e={id:'ln_'+p.id,t:'in',c:c?c.id:'i3',d:old?old.d:p.paid>0?addM(today().slice(0,7),-p.paid)+'-01':today()};D.tx.push(e);ch=true}
   if(e.loan!==p.id||e.v!==p.got||e.desc!==desc){Object.assign(e,{loan:p.id,v:p.got,desc});ch=true}
   D.tx.forEach(x=>{if(x.ref?.p===p.id&&x.ref.auto&&x.desc!==p.n){x.desc=p.n;ch=true}})});
- return relink()||ch}
+ return ch}
 // Excluir um plano: empréstimo leva junto a entrada e as parcelas; parcelamento mantém o que já foi pago.
 function dropPlan(i){const p=D.plans.find(y=>y.id===i);if(!p)return false;
  const msg=p.loan?'Este registro está vinculado ao empréstimo "'+p.n+'". Ao continuar, você também excluirá o empréstimo, a entrada no Histórico e as parcelas já lançadas. Deseja realmente continuar?':'Excluir "'+p.n+'"? As cobranças futuras deixam de existir. Os pagamentos já feitos continuam no Histórico.';
@@ -3686,8 +3687,8 @@ function dropPlan(i){const p=D.plans.find(y=>y.id===i);if(!p)return false;
  if(p.loan)D.tx=D.tx.filter(x=>x.loan!==i&&x.ref?.p!==i);else D.tx.forEach(x=>{if(x.ref?.p===i){delete x.ref;delete x.fix}});
  return true}
 function save(){syncPlans();syncLoans();markLate();D.at=Date.now();localStorage.setItem(key(),JSON.stringify(D));if(currentUserDocRef)currentUserDocRef.set({finance:D},{merge:true}).catch(()=>{});render()}
-async function load(u){uid=u;D=fresh();try{D=JSON.parse(localStorage.getItem(key()))||D}catch(e){}try{syncLoans()}catch(e){console.error(e)}render();
- try{const s=await currentUserDocRef.get(),c=s.exists&&s.data().finance;if(c&&uid===u&&c.at>D.at){D=c;localStorage.setItem(key(),JSON.stringify(D));render()}if(uid===u){const fixed=fixLoans(),posted=autoPost(),linked=syncLoans();if(fixed||posted||linked)save()}}catch(e){}}
+async function load(u){uid=u;D=fresh();try{D=JSON.parse(localStorage.getItem(key()))||D}catch(e){}let pre=false;try{pre=syncLoans()}catch(e){console.error(e)}render();
+ try{const s=await currentUserDocRef.get(),c=s.exists&&s.data().finance;if(c&&uid===u&&c.at>D.at){D=c;localStorage.setItem(key(),JSON.stringify(D));render()}if(uid===u){const fixed=fixLoans(),posted=autoPost(),linked=syncLoans();if(fixed||posted||linked||pre)save()}}catch(e){}}
 const kept=()=>(D.goals||[]).reduce((s,g)=>s+g.v,0);
 const cat=i=>D.cats.find(c=>c.id===i)||{n:'Outros',c:'#999'};
 const sum=a=>a.reduce((s,x)=>s+(isCofre(x)?0:x.v),0),of=(t,a,b)=>D.tx.filter(x=>x.t===t&&x.d>=a&&x.d<=b);
