@@ -4227,7 +4227,7 @@ document.addEventListener('click',e=>{if(!e.target.closest('#fin [data-a="sug"]'
 document.addEventListener('click',e=>{if(!e.target.closest('#fin [data-a="fit"]'))return;const b=baseInc(today().slice(0,7)),i=$('#fin [data-pct="save"]');i.value=Math.max(0,Math.floor((b-fixedOf(today().slice(0,7)))/b*100+1e-9));i.dataset.w=i.value;splitSum()});
 document.addEventListener('input',e=>{if(e.target.dataset?.pct){e.target.dataset.w=e.target.value;splitSum()}});
 document.addEventListener('click',e=>{if(!e.target.closest('#fin [data-a="spsave"]'))return;document.querySelectorAll('#fin [data-pct]').forEach(i=>{const k=i.dataset.pct,v=Math.min(100,Math.max(0,+(i.dataset.w??i.value)||0));if(k==='save')D.target=v;else{const c=D.cats.find(x=>x.id===k);if(c)c.pi=v}});save()});
-const UD={brand:'#5B4FE0',low:'#0FAE72',mid:'#7C5CFC',high:'#E24B4B',all:1,ti:1,va:1,su:1,rad:20,pct:1,anim:1,hide:[],bgd:'azul',bgl:'branco'};
+const UD={brand:'#5B4FE0',low:'#0FAE72',mid:'#7C5CFC',high:'#E24B4B',all:1,ti:1,va:1,su:1,rad:20,pct:1,anim:1,hide:[],line:'',bgd:'azul',bgl:'branco'};
 // Tamanhos: ti, va e su guardam o tamanho visível; "Tudo" só fica marcado quando os três são iguais.
 const SIZES=[.9,1,1.12,1.24];
 const allSize=u=>u.ti===u.va&&u.va===u.su?u.ti:1;
@@ -4240,7 +4240,10 @@ function setSize(key,v){const{ti,va,su}=ui(),n={ti,va,su};(key==='all'?['ti','va
 const SEC={atalhos:'Atalhos',cards:'Cards de resumo','Últimos 6 meses':'Gráfico de 6 meses','Últimos lançamentos':'Últimos lançamentos'};
 function applyUI(){const u=ui(),r=document.documentElement;
  [['--brand',u.brand],['--cl',u.low],['--cm',u.mid],['--ch',u.high],['--z',u.all],['--ti',u.ti/u.all],['--va',u.va/u.all],['--su',u.su/u.all],['--rad',u.rad+'px']].forEach(([k,v])=>r.style.setProperty(k,v));
- r.classList.toggle('noanim',!u.anim);r.dataset.bgd=u.bgd;r.dataset.bgl=u.bgl;const w=$('#fin .w');
+ r.classList.toggle('noanim',!u.anim);
+ // Contraste do card do saldo: texto claro ou escuro conforme a cor escolhida.
+ {const n=parseInt(String(u.brand).slice(1),16)||0,l=[n>>16&255,n>>8&255,n&255].map(v=>{v/=255;return v<=.03928?v/12.92:((v+.055)/1.055)**2.4}),light=.2126*l[0]+.7152*l[1]+.0722*l[2]>.3,fg=light?'#14161c':'#ffffff';
+  r.style.setProperty('--hfg',fg);r.style.setProperty('--hmix',light?'#ffffff':'#000000');r.style.setProperty('--hline',u.line||fg)}r.dataset.bgd=u.bgd;r.dataset.bgl=u.bgl;const w=$('#fin .w');
  if(tab==='home'){if(u.hide.includes('atalhos'))w.querySelector('.fquick')?.remove();if(u.hide.includes('cards'))w.querySelector('.fquick~.fgrid,.fhero~.fgrid')?.remove();
   w.querySelectorAll('section.fc>h3').forEach(h=>{if(u.hide.includes(h.textContent))h.parentElement.remove()})}
  if(!u.pct&&!['split','custom','sim'].includes(tab)){const t=document.createTreeWalker(w,NodeFilter.SHOW_TEXT);let n;while(n=t.nextNode())if(n.nodeValue.includes('%'))n.nodeValue=n.nodeValue.replace(/\s*\d+%( do que recebeu| das entradas| do permitido| do valor livre usado)?/g,'')}}
@@ -4250,17 +4253,47 @@ V.custom=()=>{const u=ui();
  const seg=(k,l,o)=>`<label>${l}</label><div class="ftabs">${o.map(([v,n])=>`<button class="fb ${(k==='all'?u.ti==v&&u.va==v&&u.su==v:u[k]==v)?'on':''}" data-a="ui" data-i="${k}" data-v="${v}">${n}</button>`).join('')}</div>`;
  const sizes=[[.9,'P'],[1,'M'],[1.12,'G'],[1.24,'GG']];
  const tg=(a,v,l,on)=>`<button class="frow" data-a="${a}" data-v="${v}"><span>${l}</span><u class="fsw2 ${on?'on':''}"></u></button>`;
- return card('Plano de fundo',seg('bgd','Modo escuro',[['azul','Azul'],['preto','Preto']])+seg('bgl','Modo claro',[['branco','Branco'],['cinza','Cinza']]))+card('Cor do app',`<div class="prev"><div class="pv-hero"><small>Saldo disponível</small><b>R$ 1.250,00</b></div><div class="pv-row"><span class="pv-btn">Salvar</span><span class="pv-plus">+</span></div></div>`+sw('brand','Destaque: saldo, botões e menu',['#5B4FE0','#0A7CFF','#0E9F6E','#E0457B','#E8710A','#374151']))
+ return card('Plano de fundo',seg('bgd','Modo escuro',[['azul','Azul'],['preto','Preto']])+seg('bgl','Modo claro',[['branco','Branco'],['cinza','Cinza']]))+card('Cor do app',`<div class="prev"><div class="pv-hero"><small>Saldo disponível</small><b>R$ 1.250,00</b></div><div class="pv-row"><span class="pv-btn">Salvar</span><span class="pv-plus">+</span></div></div>`+sw('brand','Destaque: saldo, botões e menu',['#5B4FE0','#0A7CFF','#0E9F6E','#E0457B','#E8710A','#374151'])+sw('line','Linha do gráfico',['#FFFFFF','#FFE45C','#5CF2C0','#14161C'])+'<button class="fb uauto" data-a="ui" data-i="line" data-v="">Gráfico automático</button>')
  +card('Cores do calendário',`<div class="prev pv-cal">${['low','low','mid','high','low','mid','high'].map((c,k)=>`<i class="${c}">${k+1}</i>`).join('')}</div>`+sw('low','Saída leve',['#0FAE72','#14B8A6','#0A7CFF'])+sw('mid','Saída média',['#7C5CFC','#F3A712','#2D9CDB'])+sw('high','Acima do permitido',['#E24B4B','#E0457B','#B91C1C']))
  +card('Tamanho do texto',`<div class="prev"><h3 class="pv-t">Título</h3><div class="fbig pv-v">R$ 980,00</div><small class="pv-s">Subtítulo de exemplo, 35%</small></div>`+seg('all','Tudo',sizes)+seg('ti','Títulos',sizes)+seg('va','Valores',sizes)+seg('su','Subtítulos e porcentagens',sizes))
  +card('Formato dos cards',`<div class="prev"><div class="pv-card">Card de exemplo</div></div>`+seg('rad','Cantos',[[6,'Retos'],[20,'Suaves'],[30,'Redondos']]))
  +card('Exibição',tg('uit','pct','Mostrar porcentagens',u.pct)+tg('uit','anim','Animações',u.anim))+card('Cartão de crédito',tg('usecard','','Uso cartão de crédito',cardOn()))
  +card('O que aparece no Início',Object.entries(SEC).map(([k,l])=>tg('uih',k,l,!u.hide.includes(k))).join(''))
  +(uiDraft?'<p class="fdraft" role="status">Há alterações não salvas.</p>':'')+'<button class="fb fp" data-a="uisave" style="width:100%;margin-bottom:10px">Salvar</button><button class="fb" data-a="uireset" style="width:100%;padding:14px;border:1px solid var(--line);border-radius:18px">Restaurar padrão</button>'};
+// Personalizar separado por categorias, mostrando só as opções do tema em uso.
+{const base=V.custom,G={Aparência:['Plano de fundo','Cor do app','Formato dos cards'],Texto:['Tamanho do texto'],Calendário:['Cores do calendário'],Tela:['Exibição','Cartão de crédito','O que aparece no Início']};let cur='Aparência';
+ V.custom=()=>{const t=document.createElement('template');t.innerHTML=base();
+  t.content.querySelectorAll('section.fc').forEach(x=>{const h=x.querySelector('h3')?.textContent;if(h&&!G[cur].includes(h))x.remove()});
+  t.content.querySelectorAll('label').forEach(l=>{const k={'Modo escuro':'only-d','Modo claro':'only-l'}[l.textContent];if(k){l.textContent='Cor do fundo';l.classList.add(k);l.nextElementSibling?.classList.add(k)}});
+  return`<div class="utabs">${Object.keys(G).map(k=>`<button type="button" data-uc="${k}" class="${k===cur?'on':''}">${k}</button>`).join('')}</div>`+t.innerHTML};
+ document.addEventListener('click',e=>{const b=e.target.closest('[data-uc]');if(b){cur=b.dataset.uc;render()}})}
+document.head.insertAdjacentHTML('beforeend',`<style>
+#fin .fhero.hh{color:var(--hfg)!important;background:linear-gradient(155deg,color-mix(in srgb,var(--brand) 82%,#fff) 0%,var(--brand) 48%,color-mix(in srgb,var(--brand) 72%,#000) 100%)!important;box-shadow:0 18px 34px -10px color-mix(in srgb,var(--brand) 55%,transparent)!important}
+#fin .hh small,#fin .hh .hreal,#fin .hh .hper button,#fin .hh .feye{color:var(--hfg)!important}
+#fin .hh .fbig{color:var(--hfg)!important;-webkit-text-fill-color:var(--hfg)}
+#fin .hh .hreal b,#fin .hh .hdif{display:inline-block;background:#fff;padding:2px 10px;border-radius:20px}
+#fin .hh .hdif{display:table;margin:8px auto 0}
+#fin .hh .hreal b,#fin .hh .hdif{--profit:#067a4b;--withdraw:#c62828}
+#fin .hh .hper{background:color-mix(in srgb,var(--hfg) 12%,transparent)}
+#fin .hh .hper button.on{background:var(--hfg)!important;color:var(--hmix)!important}
+#fin .hh .hchart path[stroke]{stroke:var(--hline)}
+#fin .hh .hchart stop{stop-color:var(--hline)}
+#fin .hh .hchart i{background:var(--hline);box-shadow:0 0 0 4px color-mix(in srgb,var(--hline) 35%,transparent)}
+#fin .utabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:4px;margin-bottom:12px;border-radius:16px;background:var(--surface);border:1px solid var(--line)}
+#fin .utabs button{border:0;background:none;color:var(--ink-soft);font:700 12px inherit;padding:11px 2px;border-radius:12px}
+#fin .utabs button.on{background:var(--brand);color:var(--hfg)}
+#fin .cdots{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:8px 0 14px}
+#fin .cdots button,#fin .cdots input[type=color]{width:38px!important;height:38px!important;min-width:0;flex:none;padding:0;border-radius:50%;border:2px solid var(--line);overflow:hidden}
+#fin .cdots button.on{box-shadow:0 0 0 3px var(--surface),0 0 0 5px var(--ink)}
+#fin .cdots input::-webkit-color-swatch-wrapper{padding:0}#fin .cdots input::-webkit-color-swatch{border:0;border-radius:50%}
+#fin .cdots input[type=color]{background:conic-gradient(red,#ff0,#0f0,#0ff,#00f,#f0f,red)}
+#fin .uauto{width:100%;padding:11px;border-radius:14px;border:1px solid var(--line)}
+#fin .only-l{display:none!important}html:not([data-theme="dark"]) #fin .only-d{display:none!important}html:not([data-theme="dark"]) #fin label.only-l{display:block!important}html:not([data-theme="dark"]) #fin div.only-l{display:flex!important}
+</style>`);
 document.addEventListener('click',e=>{if(!e.target.closest('#fin [data-a="uisave"]'))return;if(uiDraft){D.ui=uiDraft;uiDraft=null;save()}toast('Aparência salva')});
 const setUI=(k,v)=>{uiDraft={...ui(),[k]:v};render()};
 document.addEventListener('click',e=>{const el=e.target.closest('#fin [data-a]');if(!el)return;const{a,v,i}=el.dataset,u=ui();
- if(a==='ui'&&['all','ti','va','su'].includes(i))setSize(i,+v);else if(a==='ui')setUI(i,['brand','low','mid','high','bgd','bgl'].includes(i)?v:+v);if(a==='uit')setUI(v,u[v]?0:1);
+ if(a==='ui'&&['all','ti','va','su'].includes(i))setSize(i,+v);else if(a==='ui')setUI(i,['brand','line','low','mid','high','bgd','bgl'].includes(i)?v:+v);if(a==='uit')setUI(v,u[v]?0:1);
  if(a==='uih')setUI('hide',u.hide.includes(v)?u.hide.filter(x=>x!==v):[...u.hide,v]);
  if(a==='uireset'){uiDraft={};render()}});
 document.addEventListener('change',e=>{if(e.target.dataset?.u)setUI(e.target.dataset.u,e.target.value)});
