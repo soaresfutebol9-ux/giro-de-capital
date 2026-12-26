@@ -360,6 +360,7 @@
 <style>#fin>.w,#finNav{animation:appIn .2s ease-out both}@keyframes appIn{from{opacity:0}to{opacity:1}}</style>
 <style>#fin .ftabs .fb.on[data-a="type"][data-v="out"],#fin .fseg .fb.on[data-a="cview"][data-v="out"]{background:var(--withdraw)!important;color:#fff!important}#fin .ftabs .fb.on[data-a="type"][data-v="in"],#fin .fseg .fb.on[data-a="cview"][data-v="in"]{background:var(--profit)!important;color:#fff!important}</style>
 <style>html #finNav .nb span svg{display:block!important;width:22px!important;height:22px!important;flex:none;visibility:visible!important;opacity:1!important;transform:translateZ(0)}</style>
+<style>#fin .cacts{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0}#fin .cacts .fb{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:52px;margin:0;border-radius:18px;font-size:15px;font-weight:700}#fin .cacts .fb:not(.fp){background:var(--surface);color:var(--ink);border:1px solid var(--line)}#fin .cacts svg{width:20px;height:20px;flex:none}</style>
 </head>
 
 <body>
@@ -3803,7 +3804,7 @@ function render(){if(!uid)return;archiveGoals();if(D.hid!==undefined)hid=D.hid;i
    <div class="fquick">${[['sim','Simular','M5 3h14v18H5zM8 7h8M8 12h2M14 12h2M8 16h2M14 16h2'],['plans','A pagar','M4 6h16M4 12h16M4 18h10'],['card','Cartões','M3 6h18v12H3zM3 10h18M7 15h4'],['rec','Receber','M12 3v12M7 10l5 5 5-5M4 20h16'],['loan','Empréstimos','M4 9l8-5 8 5M5 10v8M10 10v8M14 10v8M19 10v8M3 20h18']].map(([v,n,d])=>`<button data-a="tab" data-v="${v}"><i>${svgi(d)}</i>${n}</button>`).join('')}</div>
   ${[].filter(r=>!r.off&&!r.auto&&dueR(r,r.next)<=t).map(r=>card('Entrada para confirmar',`<div class="fr"><span>${esc(r.n)}<small>${br(dueR(r,r.next))}</small></span><button class="fb fp" data-a="gotr" data-i="${r.id}">${R(r.v)}</button></div>`)).join('')}
   <div class="fgrid">${tile('Entrou',R(inc),'#0FAE72','M7 17L17 7M8 7h9v9','no mês')}${tile('Saiu',R(spent),'#E24B4B','M7 7l10 10M17 8v9H8',inc?Math.round(spent/inc*100)+'% das entradas':'no mês')}${tile('A pagar',R(pend),'#F3A712','M12 3a9 9 0 100 18 9 9 0 000-18M12 7v5l3 2','até o fim do mês')}${tile('Devendo',R(debt),'#5B4FE0','M3 6h18v12H3zM3 10h18M7 15h4','em parcelas')}${tile('Cofrinho',R(cofreBal()),'#2D9CDB','M5 11c0-4 3-6 7-6s8 2 8 7c0 2-1 3-2 4v3h-3v-2h-5v2H7v-3c-1-1-2-2-2-3H3v-2z','guardado ›','sobra')}${tile('Total a receber',R(sum(L('rec'))+jOpen()),'#0FAE72','M12 3v12M7 10l5 5 5-5M4 20h16',(L('rec').length===1?'1 valor':L('rec').length+' valores'))}</div>`
-  +card('Últimos 6 meses',`<div class="fcols">${months.map(m=>`<div><span><i style="height:${m.i/max*100}%;background:#0FAE72"></i><i style="height:${m.o/max*100}%;background:#E24B4B"></i></span>${m.m.slice(5)}/${m.m.slice(2,4)}</div>`).join('')}</div>`)+(D.tx.length?card('Últimos lançamentos',rows(D.tx.slice().sort(ord).slice(0,3))):'');
+  +(D.tx.length?card('Últimos lançamentos',rows(D.tx.slice().sort(ord).slice(0,3))):'');
   const lim=D.cats.filter(c=>c.lim).map(c=>{const v=sum(out.filter(x=>x.c===c.id)),p=v/c.lim*100;return`<div class="fr"><span style="flex:1">${esc(c.n)}<small>${R(v)} de ${R(c.lim)}</small><div class="fbar"><i style="width:${Math.min(p,100)}%;background:${p>=80?'var(--withdraw)':c.c}"></i></div></span></div>`}).join('');
   if(lim)h+=card('Limites',lim)}
  if(tab==='plans')h=`<button class="fb fp" data-a="plan" style="width:100%;margin-bottom:12px">Adicionar conta</button>`+(open.length?card('',plans(open)):'');
@@ -3858,9 +3859,16 @@ function setFixed(n,old,isNew,want){if(n.t!=='out')return;let p=linkedPlan(old)|
 function formCats(x,isNew){const l=D.cats.filter(c=>c.t===x.t);return l.sort((a,b)=>(b.n==='Salário')-(a.n==='Salário'))}
 function incomeCss(){const sel=D.cats.filter(c=>c.t==='in').map(c=>`input[name="c"][value="${esc(c.id)}"]:checked`).join();
  return sel?`<style>form:has(${sel}) :is(.fout,.frep,.fcredit){display:none}form:has(${sel}) .fvalue{color:var(--profit)}</style>`:''}
+// Gasto pago com VR/VA: mesmas regras de "Usar benefício".
+function benPay(n,kind){const b=L('ben').find(y=>'ben:'+y.id===n.pay&&y.ativo);
+ if(!b){alert('Esse benefício não está disponível. Escolha outra forma de pagamento.');return false}
+ const total=cent(n.v),v=Math.min(total,bSaldo(b)),din=cent(total-v);if(!(v>0)){alert('Esse benefício está sem saldo.');return false}
+ if(din&&!confirm('Saldo insuficiente. Pagar '+R(v)+' com '+b.n+' e '+R(din)+' no Pix?'))return false;
+ const desc=n.desc||kind.n,tx=din?id():'';if(tx)D.tx.push({id:tx,t:'out',v:din,c:n.c,d:n.d,h:n.h,desc,pay:'Pix'});
+ bAdd({b:b.id,k:'uso',v,d:n.d,c:n.c,desc,tx})}
 function txSheet(t,i,draft){const x=D.tx.find(y=>y.id===i)||{t,d:tab==='cal'&&csel<=today()?csel:today(),...draft};
- sheet(i?'Editar lançamento':x.t==='in'?'Nova entrada':'Nova saída',(i?'':`<div class="fkind">${[['out','Saída'],['in','Entrada']].map(([k,n])=>`<button type="button" class="fb ${x.t===k?'on '+k:''}" data-kind="${k}" aria-pressed="${x.t===k}">${n}</button>`).join('')}</div>`)+`<div class="fvalue ${x.t}"><span>R$</span><input name="v" type="number" step="0.01" min="0" inputmode="decimal" placeholder="0,00" aria-label="Valor" required value="${x.v||''}"></div>`+chips('Categoria','c',formCats(x,!i).map(c=>[c.id,c.n,c.c]),x.c)+(x.t==='out'?'<div class="fout">'+chips('Pagamento','pay',['Pix','Débito','Dinheiro',...(!i&&cardOn()?['Crédito']:[])].map(p=>[p,p]),x.pay)+'</div>':'')+F('Descrição','desc',x.desc||'')+F('Data','d',x.d,'date',`required max="${today()}"`)+F('Hora','h',i?x.h||'':x.h||new Date().toTimeString().slice(0,5),'time')+(x.t==='out'&&!i&&cardOn()?'<div class="fcredit">'+(L('cards').length>1?chips('Qual cartão?','card',L('cards').map(c=>[c.id,c.n]),L('cards')[0].id):'')+F('Parcelas','num',1,'number','min="1" step="1"')+'</div>':''),
- f=>{const d=f,n={...x,...d,v:+f.v,id:i||id()};if(!(n.v>0))return false;const kind=D.cats.find(c=>c.id===n.c);if(!kind){alert('Escolha uma categoria.');return false}n.t=kind.t;if(x.loan){const p=D.plans.find(y=>y.id===x.loan);if(n.t!=='in'){alert('A entrada de um empréstimo precisa continuar como entrada.');return false}if(p)p.got=n.v}if(n.t==='in'){delete n.pay;delete n.fix;delete n.ref;delete n.card;delete n.num}if(!i&&n.t==='out'&&n.pay==='Crédito')return buyOnCard(n);delete n.card;delete n.num;if(n.t==='out'&&i&&!x.ref?.b&&!linkedPlan(x)?.total&&(x.fix||linkedPlan(x)))setFixed(n,x,false,true);D.tx=D.tx.filter(y=>y.id!==n.id).concat(n)},i?btn('deltx',refOf(x)?'Desfazer pagamento':'Excluir',i):'')}
+ sheet(i?'Editar lançamento':x.t==='in'?'Nova entrada':'Nova saída',(i?'':`<div class="fkind">${[['out','Saída'],['in','Entrada']].map(([k,n])=>`<button type="button" class="fb ${x.t===k?'on '+k:''}" data-kind="${k}" aria-pressed="${x.t===k}">${n}</button>`).join('')}</div>`)+`<div class="fvalue ${x.t}"><span>R$</span><input name="v" type="number" step="0.01" min="0" inputmode="decimal" placeholder="0,00" aria-label="Valor" required value="${x.v||''}"></div>`+chips('Categoria','c',formCats(x,!i).map(c=>[c.id,c.n,c.c]),x.c)+(x.t==='out'?'<div class="fout">'+chips('Pagamento','pay',['Pix','Débito','Dinheiro',...(!i&&cardOn()?['Crédito']:[])].map(p=>[p,p]).concat(i?[]:L('ben').filter(b=>b.ativo&&bSaldo(b)>0).map(b=>['ben:'+b.id,b.n+' ('+R(bSaldo(b))+')'])),x.pay)+'</div>':'')+F('Descrição','desc',x.desc||'')+F('Data','d',x.d,'date',`required max="${today()}"`)+F('Hora','h',i?x.h||'':x.h||new Date().toTimeString().slice(0,5),'time')+(x.t==='out'&&!i&&cardOn()?'<div class="fcredit">'+(L('cards').length>1?chips('Qual cartão?','card',L('cards').map(c=>[c.id,c.n]),L('cards')[0].id):'')+F('Parcelas','num',1,'number','min="1" step="1"')+'</div>':''),
+ f=>{const d=f,n={...x,...d,v:+f.v,id:i||id()};if(!(n.v>0))return false;const kind=D.cats.find(c=>c.id===n.c);if(!kind){alert('Escolha uma categoria.');return false}n.t=kind.t;if(x.loan){const p=D.plans.find(y=>y.id===x.loan);if(n.t!=='in'){alert('A entrada de um empréstimo precisa continuar como entrada.');return false}if(p)p.got=n.v}if(n.t==='in'){delete n.pay;delete n.fix;delete n.ref;delete n.card;delete n.num}if(!i&&n.t==='out'&&n.pay==='Crédito')return buyOnCard(n);if(n.t==='out'&&String(n.pay).startsWith('ben:'))return benPay(n,kind);delete n.card;delete n.num;if(n.t==='out'&&i&&!x.ref?.b&&!linkedPlan(x)?.total&&(x.fix||linkedPlan(x)))setFixed(n,x,false,true);D.tx=D.tx.filter(y=>y.id!==n.id).concat(n)},i?btn('deltx',refOf(x)?'Desfazer pagamento':'Excluir',i):'')}
 function planSheet(i){const p=D.plans.find(y=>y.id===i),ym=today().slice(0,7);
  sheet(p?'Editar':'Parcelamento ou conta fixa',F('Nome','n',p?.n||'','text','required')+S('Categoria','c',D.cats.filter(c=>c.t==='out').map(c=>[c.id,c.n]),p?.c)+F('Valor da parcela','v',p?.v,'number','required')+F('Parcelas ou conta fixa','total',p?.total??'','number','required step="1"')+F('Já pagas','paid',p?.paid??0,'number','step="1"')+F('Dia','day',p?.day||'','number','required min="1" max="31" step="1"')+`<input type="hidden" name="m" value="${p?.start>ym?p.start:ym}"><input type="hidden" name="dn" value="${p&&p.next>ym&&!(p.start>ym)?'1':'0'}">`,
  f=>{const n={...p,id:i||id(),n:f.n,c:f.c,v:+f.v,total:Math.floor(+f.total),paid:Math.floor(+f.paid),day:Math.min(31,Math.max(1,Math.floor(+f.day))),next:f.m>ym?f.m:p&&p.next<ym&&f.dn==='0'?p.next:addM(ym,+f.dn),start:f.m>ym?f.m:''};if(!(n.v>0)||(n.total&&n.paid>n.total))return false;planMonth(n,p,!n.start&&f.dn==='1');D.plans=D.plans.filter(y=>y.id!==n.id).concat(n)},p?btn('quit','Quitar',i)+btn('delplan','Excluir',i):'')}
@@ -3921,8 +3929,8 @@ cal(){const t=today(),m=csel.slice(0,7),y=+m.slice(0,4),mo=+m.slice(5),last=new 
  const count=l=>days.filter(d=>kind(d)===l).length;
  const pl=(n,v,c)=>`<div><i style="background:${c}"></i>${n}<b>${R(v)}</b></div>`;
  const list=D.tx.filter(x=>x.d===csel),sch=csel.startsWith(m)?ev.filter(e=>e.d===+csel.slice(8)):[],v=spent(csel);
- return`<div class="fhero fplan herocal">${calStatus(m,lim)}${redist(m,lim)}<div class="pleg" style="grid-template-columns:repeat(3,minmax(0,1fr));gap:6px">${pl('Recebido',r.ent,'#0FAE72')}${pl('Pago',r.sai,'#E24B4B')}<div><i style="background:#2D9CDB"></i>Por dia<b>${planInc(m)?R(lim):'—'}</b></div></div>${!planInc(m)?'<small>Cadastre sua renda no Perfil para calcular</small>':r.free<0?`<small>Orçamento comprometido: faltam ${R(-r.free)} para contas e metas</small>`:''}${fut?'<small>Mês futuro: valores estimados</small>':''}${m>=t.slice(0,7)&&!incomeOf(m).fix&&expected()?`<small data-a="exppay">Com salário esperado de ${R(expected())} · ajustar ›</small>`:''}</div>
- ${card(fut?'Estimativa do mês':'Resumo do mês',(m<t.slice(0,7)?'':info('Entradas previstas a receber',r.prev)+info('Compromissos pendentes',r.pend))+info('Saldo realizado do mês',r.real)+(m<t.slice(0,7)?'':info('Saldo projetado (antes das metas)',r.proj)))}
+ return`<div class="fhero fplan herocal">${calStatus(m,lim)}${redist(m,lim)}<div class="pleg" style="grid-template-columns:repeat(3,minmax(0,1fr));gap:6px">${pl('Recebido',r.ent,'#0FAE72')}${pl('Pago',r.sai,'#E24B4B')}<div><i style="background:#2D9CDB"></i>${m<t.slice(0,7)?'Gasto/dia':fut?'Previsto/dia':'Por dia'}<b>${m<t.slice(0,7)?R(saidas(m)/daysIn(m)):D.tx.length||fut&&planInc(m)?R(lim):'—'}</b></div></div>${fut?(planInc(m)?'<small>Previsto: renda e contas estimadas</small>':'<small>Sem previsão confiável: informe sua renda no Perfil</small>'):m===t.slice(0,7)&&r.prev?`<small data-a="exppay">Previsto ${R(r.prev)} ainda não recebido, fora do cálculo ›</small>`:''}</div>
+ ${card(fut?'Estimativa do mês':'Resumo do mês',(m<t.slice(0,7)?'':(m===t.slice(0,7)?info('Saldo disponível hoje',dispParts().saldo)+info('Reservado para metas',dispParts().reserva):'')+info('Entradas previstas a receber',r.prev)+info('Compromissos pendentes',r.pend))+info('Saldo realizado do mês',r.real)+(m<t.slice(0,7)?'':info('Saldo projetado (antes das metas)',r.proj)))}
  <section class="fc fheat"><div class="fr"><button class="fb" data-a="cnav" data-v="-1" aria-label="Anterior">‹</button><b>${name[0].toUpperCase()+name.slice(1)}</b><button class="fb" data-a="cnav" data-v="1" aria-label="Próximo">›</button></div>
  <div class="fseg">${[['in','Entradas'],['out','Saídas']].map(([k,n])=>`<button class="fb ${cmode===k?'on':''}" data-a="cview" data-v="${k}">${n}</button>`).join('')}</div>
  <div class="cflt">${fc?`<button class="fb on" data-a="cflt" data-v="">${esc(fc.n)} ✕</button>`:''}<label class="fb cfsel ${fc?'on':''}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 5h18l-7 8v6l-4-2v-4z"/></svg><select data-cflt aria-label="Filtrar por categoria">${[{id:'',n:'Todas'},...fcats].map(c=>`<option value="${c.id}" ${(fc?.id||'')===c.id?'selected':''}>${esc(c.n)}</option>`).join('')}</select></label></div>
@@ -4295,22 +4303,29 @@ const goalDay=()=>+today().slice(8,10),lastDay=()=>new Date(+today().slice(0,4),
 const goalLocked=()=>goalDay()>3,goalHidden=()=>goalLocked()&&goalDay()<lastDay();
 const goalBlock=()=>goalLocked()&&(alert('Meta trancada. Ela só pode ser criada ou alterada do dia 1 ao dia 3 de cada mês.'),true);
 const saveAmt=m=>D.conf?.[m]??saveRaw(m),saveRaw=m=>L('mgoals').reduce((a,g)=>a+(!g.from||g.from<=m?(g.kind==='pct'?planInc(m)*g.val/100:+g.val):0),0);
-const savePct=(m=today().slice(0,7))=>{if(D.conf?.[m]!=null){const i=planInc(m);return i?Math.min(100,D.conf[m]/i*100):0}if(!L('mgoals').length)return D.target??30;const i=planInc(m);return i?Math.min(100,saveAmt(m)/i*100):0};
+const savePct=(m=today().slice(0,7))=>{if(m<today().slice(0,7)&&D.conf?.[m]!=null){const i=planInc(m);return i?Math.min(100,D.conf[m]/i*100):0}if(!L('mgoals').length)return D.target??30;const i=planInc(m);return i?Math.min(100,saveAmt(m)/i*100):0};
 const isFix=x=>x.fix||D.plans.some(p=>p.n===x.desc&&p.c===x.c)||D.cats.find(c=>c.id===x.c)?.n==='Dívidas';
 // Acumulado do mês: (limite diário x dias já passados) menos as saídas do dia a dia nesses dias.
-function monthPace(m,lim){const t=today(),cur=t.slice(0,7);if(m>cur)return null;
- const days=m<cur?daysIn(m):+t.slice(8),end=m+'-'+String(days).padStart(2,'0');
- return{days,value:Math.round((lim*days-varOf(of('out',m+'-01',end)))*100)/100}}
+function monthPace(m){const cur=today().slice(0,7);if(m>cur||!D.tx.length)return null;
+ return{value:Math.round((m===cur?disp():baseInc(m)-saidas(m))*100)/100}}
+// Mês atual: só dinheiro que existe (saldo até hoje) menos o que já está comprometido e reservado.
+const daysLeft=()=>daysIn(today().slice(0,7))-+today().slice(8)+1;
+function dispParts(){const t=today(),m=t.slice(0,7),net=l=>l.reduce((s,x)=>s+(x.t==='in'?x.v:-x.v),0);
+ const saldo=net(D.tx.filter(x=>x.d<=t)),agend=sum(D.tx.filter(x=>x.t==='out'&&x.d>t&&x.d.startsWith(m)));
+ const pend=sum(D.plans.filter(p=>(!p.total||p.paid<p.total)&&p.next<=m))+cardDue(m)+agend;
+ const meta=L('mgoals').length?saveRaw(m):baseInc(m)*(D.target??30)/100,guardado=-net(D.tx.filter(x=>isCofre(x)&&x.d.startsWith(m)&&x.d<=t));
+ return{saldo,pend,reserva:Math.max(0,meta-Math.max(0,guardado))}}
+const disp=()=>{const p=dispParts();return Math.round((p.saldo-p.pend-p.reserva)*100)/100};
 // Topo do card do Calendário: positivo/negativo e o gasto diário a partir de amanhã.
-function calStatus(m,lim){const p=planInc(m)&&monthPace(m,lim);if(!p)return'';const v=p.value;
- return`<p class="cst ${v>0?'pos':v<0?'neg':''}">${v>0?'Você está positivo':v<0?'Você está negativo':'Você está no limite'}<b>${R(Math.abs(v))}</b></p>`}
-function redist(m,lim){const t=today();if(m!==t.slice(0,7)||!planInc(m))return'';
- const n=daysIn(m)-+t.slice(8);if(!n)return'';
- const left=lim*daysIn(m)-varOf(of('out',m+'-01',t));
- return`<p class="cnext">A partir de amanhã, seu gasto diário deve ser<b>${R(Math.max(0,left)/n)}</b></p>`}
-function paceLine(m,lim){const p=planInc(m)&&monthPace(m,lim);if(!p)return'';
- const v=p.value,label=v>0?'Você está positivo em':v<0?'Você está negativo em':'Você está no limite';
- return`<p class="fpace ${v>0?'m-in':v<0?'m-out':''}">${label}${v?' '+R(Math.abs(v)):''}<small>${m<today().slice(0,7)?'no mês inteiro':'até hoje, em '+p.days+(p.days===1?' dia':' dias')}</small></p>`}
+function calStatus(m){const p=monthPace(m);if(!p)return'';const v=p.value,past=m<today().slice(0,7);
+ const txt=past?(v<0?'Faltou no mês (realizado)':'Sobrou no mês (realizado)'):v<0?'Falta para fechar o mês':'Livre para gastar até o fim do mês';
+ return`<p class="cst ${v>0?'pos':v<0?'neg':''}">${txt}<b>${R(Math.abs(v))}</b></p>`}
+function redist(m){const t=today();if(m!==t.slice(0,7)||!D.tx.length)return'';
+ const n=daysLeft()-1;if(!n)return'';
+ return`<p class="cnext">A partir de amanhã, seu gasto diário deve ser<b>${R(Math.max(0,disp())/n)}</b></p>`}
+function paceLine(m){const p=monthPace(m);if(!p)return'';
+ const v=p.value,past=m<today().slice(0,7),label=past?(v<0?'Faltou':'Sobrou'):(v<0?'Falta':'Livre');
+ return`<p class="fpace ${v>0?'m-in':v<0?'m-out':''}">${label} ${R(Math.abs(v))}<small>${past?'resultado realizado':'até o fim do mês'}</small></p>`}
 document.head.insertAdjacentHTML('beforeend','<style>#fin .fpace{font-weight:700;font-size:16px;margin:6px 0 2px}#fin .fpace small{display:block;font-weight:400;font-size:12px;color:#ffffffaa}</style>');
 function fixedOf(m){const cur=today().slice(0,7),paid=sum(D.tx.filter(x=>x.t==='out'&&x.d.startsWith(m)&&!neutro(x)&&isFix(x)));if(m<cur)return paid;
  return paid+(m===cur?sum(D.plans.filter(p=>(!p.total||p.paid<p.total)&&p.next<=m))+cardDue(m):sum(D.plans.filter(p=>planAt(p,m)))+L('cards').reduce((a,c)=>a+inv(c.id,m),0))}
@@ -4320,10 +4335,10 @@ function fixItems(m){
  const plans=D.plans.filter(p=>(!p.total||p.paid<p.total)&&p.next<=m).map(p=>({c:p.c,v:p.v,n:p.n,s:(p.total?`parcela ${p.paid+1} de ${p.total}`:'conta fixa')+`, vence ${br(due(p)).slice(0,5)}`}));
  const cards=L('cards').flatMap(c=>invMonths(c.id).filter(k=>k<=m).flatMap(k=>items(c.id,k).map(x=>({c:x.c,v:x.v/x.num,n:x.desc||'Compra no cartão',s:'fatura '+c.n}))));
  return paid.concat(plans,cards)}
-const freeOf=m=>planInc(m)*(100-savePct(m))/100-fixedOf(m);
+const freeOf=m=>m===today().slice(0,7)?disp():planInc(m)*(100-savePct(m))/100-fixedOf(m);
 const saidas=m=>sum(D.tx.filter(x=>x.t==='out'&&x.d.startsWith(m)&&!neutro(x)));
-function resumo(m){const past=m<today().slice(0,7),ent=baseInc(m),prev=past?0:Math.max(0,planInc(m)-ent),sai=saidas(m),pend=past?0:Math.max(0,fixedOf(m)-sum(D.tx.filter(x=>x.t==='out'&&x.d.startsWith(m)&&!neutro(x)&&isFix(x))));
- return{ent,prev,sai,pend,real:ent-sai,proj:ent+prev-sai-pend,free:freeOf(m)}}
+function resumo(m){const past=m<today().slice(0,7),ent=baseInc(m),prev=past?0:Math.max(0,m===today().slice(0,7)?predicted(m)-incomeOf(m).fix:planInc(m)-ent),sai=saidas(m),pend=past?0:Math.max(0,fixedOf(m)-sum(D.tx.filter(x=>x.t==='out'&&x.d.startsWith(m)&&!neutro(x)&&isFix(x))));
+ return{ent,prev,sai,pend,real:ent-sai,proj:m===today().slice(0,7)?dispParts().saldo+prev-dispParts().pend:ent+prev-sai-pend,free:freeOf(m)}}
 function isCofre(x){return x.c==='cofre'||x.c==='cofrein'}
 const cofreBal=()=>D.tx.filter(isCofre).reduce((s,x)=>s+(x.t==='out'?x.v:-x.v),0);
 const varOf=l=>sum(l.filter(x=>!isFix(x)&&!neutro(x)&&!isJur(x)));
@@ -4331,19 +4346,18 @@ const varOf=l=>sum(l.filter(x=>!isFix(x)&&!neutro(x)&&!isJur(x)));
 const daysIn=m=>new Date(+m.slice(0,4),+m.slice(5),0).getDate();
 // Mês atual ou futuro sem salário lançado usa o salário esperado (ou o último), para o valor já sair no dia 1º.
 const expected=()=>predicted(today().slice(0,7));
-const planInc=m=>{if(m<today().slice(0,7))return baseInc(m);const i=incomeOf(m);return Math.max(predicted(m),i.fix)+i.extra};
-const dailyOf=m=>Math.max(0,planInc(m)*(100-savePct(m))/100-fixedOf(m))/daysIn(m);
+const planInc=m=>{if(m<=today().slice(0,7))return baseInc(m);const i=incomeOf(m);return Math.max(predicted(m),i.fix)+i.extra};
+const dailyOf=m=>m===today().slice(0,7)?Math.max(0,disp()+varOf(of('out',today(),today())))/daysLeft():Math.max(0,planInc(m)*(100-savePct(m))/100-fixedOf(m))/daysIn(m);
 function dayCard(){const t=today(),m=t.slice(0,7);
-  if(!planInc(m))return card('Saída diária permitida','<p>Lance uma entrada para calcular.</p>');
-  const lim=dailyOf(m),used=varOf(of('out',t,t)),left=lim-used,row=(n,v,c='')=>`<div class="fr"><span>${n}</span><b style="${c}">${v}</b></div>`;
-  const inc=planInc(m),goal=inc*savePct(m)/100;
-  return card('Saída diária permitida',row('Renda projetada do mês',R(inc))+row('Contas fixas e parcelas','− '+R(fixedOf(m)))+row(`Meta de guardar (${Math.round(savePct(m))}%)`,'− '+R(goal))+row(`Sobra, dividida por ${daysIn(m)} dias`,R(freeOf(m)))+row('Por dia',R(lim))+row('Saídas hoje',R(used))
-   +(freeOf(m)<0?row('Falta para fixas e meta',R(-freeOf(m)),'color:var(--withdraw)'):left<0?row('Passou hoje',R(-left),'color:var(--withdraw)'):row('Ainda pode gastar hoje',R(left),'color:var(--profit)')))}
+  if(!D.tx.length)return card('Saída diária permitida','<p>Lance uma entrada para calcular.</p>');
+  const p=dispParts(),free=disp(),lim=dailyOf(m),used=varOf(of('out',t,t)),left=lim-used,row=(n,v,c='')=>`<div class="fr"><span>${n}</span><b style="${c}">${v}</b></div>`;
+  return card('Saída diária permitida',row('Saldo disponível (realizado)',(p.saldo<0?'− ':'')+R(Math.abs(p.saldo)))+row('Contas pendentes','− '+R(p.pend))+row('Reservado para metas','− '+R(p.reserva))+row(`Por dia (${daysLeft()} dias restantes)`,R(lim))+row('Saídas hoje',R(used))
+   +(free<0?row('Falta para fechar o mês',R(-free),'color:var(--withdraw)'):left<0?row('Passou hoje',R(-left),'color:var(--withdraw)'):row('Ainda pode gastar hoje',R(left),'color:var(--profit)')))}
 // Renda do mês: fixa (recorrentes recebidas ou ainda previstas) + extras lançadas.
 function incomeOf(m){const got=D.tx.filter(x=>x.d.startsWith(m)&&isIncome(x)),isPay=x=>D.cats.find(c=>c.id===x.c)?.n==='Salário';
  return{fix:sum(got.filter(isPay)),extra:sum(got.filter(x=>!isPay(x)))}}
 // Só o simulador estima meses futuros, pelo último salário lançado. O saldo nunca usa essa estimativa.
-function lastPay(){const now=today().slice(0,7),m=D.tx.map(x=>x.d.slice(0,7)).filter(m=>m<=now&&incomeOf(m).fix).sort().pop();return m?incomeOf(m).fix:0}
+function lastPay(){return predicted(addM(today().slice(0,7),1))}
 const baseInc=m=>{const i=incomeOf(m);return i.fix+i.extra};
 const SUG={'Moradia':30,'Alimentação':15,'Transporte':10,'Saúde':5,'Educação':5,'Lazer':10,'Compras pessoais':5};
 V.split=()=>{const ym=today().slice(0,7),inc=incomeOf(ym),all=D.cats.filter(c=>c.t==='out'),off=D.splitOff||[],cats=all.filter(c=>!off.includes(c.id)),hidden=all.filter(c=>off.includes(c.id));setTimeout(splitSum);
@@ -4403,7 +4417,7 @@ function ui(){const u={...UD,...(uiDraft??D.ui)};
  if(!u.eff){const near=x=>SIZES.reduce((a,b)=>Math.abs(b-x)<Math.abs(a-x)?b:a);['ti','va','su'].forEach(k=>u[k]=near(u[k]*u.all));u.all=allSize(u);u.eff=1}
  return u}
 function setSize(key,v){const{ti,va,su}=ui(),n={ti,va,su};(key==='all'?['ti','va','su']:[key]).forEach(k=>n[k]=v);uiDraft={...ui(),...n,all:allSize(n),eff:1};render()}
-const SEC={atalhos:'Atalhos',cards:'Cards de resumo','Últimos 6 meses':'Gráfico de 6 meses','Últimos lançamentos':'Últimos lançamentos'};
+const SEC={atalhos:'Atalhos',cards:'Cards de resumo','Últimos lançamentos':'Últimos lançamentos'};
 function applyUI(){const u=ui(),r=document.documentElement;
  [['--brand',u.brand],['--cl',u.low],['--cm',u.mid],['--ch',u.high],['--z',u.all],['--ti',u.ti/u.all],['--va',u.va/u.all],['--su',u.su/u.all],['--rad',u.rad+'px']].forEach(([k,v])=>r.style.setProperty(k,v));
  r.classList.toggle('noanim',!u.anim);
@@ -4584,7 +4598,7 @@ document.head.insertAdjacentHTML('beforeend',`<style>#fin[data-tab=plans] .fhero
 .btn-primary,.confirm-ok{border-radius:18px;letter-spacing:.01em;box-shadow:0 14px 28px -16px var(--brand)}</style>`);
 const ACT={Excluir:['M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14','','idel'],Editar:['M4 20h4L19 9l-4-4L4 16zM13 7l4 4','Ajustar','iedit'],Guardar:['M12 5v14M5 12h14','Aportar','iedit'],Retirar:['M5 12h14','Resgatar','iedit'],Pagar:['M5 12l5 5 9-10','Pagar','iedit'],'Pagar parcela':['M5 12l5 5 9-10','Pagar parcela','iedit'],Quitar:['M13 3L5 14h6l-1 7 8-11h-6z','Quitar','iedit'],Recebi:['M12 4v12M7 11l5 5 5-5M5 20h14','Marcar recebido','iedit'],Adicionar:['M12 5v14M5 12h14','Nova cobrança','iedit'],'Novo empréstimo':['M12 5v14M5 12h14','Novo empréstimo','iedit']};
 const dress=r=>r.querySelectorAll('button').forEach(b=>{const t=b.textContent.trim(),a=ACT[t];if(!a||b.children.length||t==='Adicionar'&&b.closest('#finSheet, [data-tab]:not([data-tab=rec])'))return;b.setAttribute('aria-label',a[1]||t);b.classList.add(a[2]);b.innerHTML=svgi(a[0]).replace('<svg','<svg class="bi"')+a[1]});
-['#fin','#finSheet'].forEach(q=>{const r=$(q);dress(r);new MutationObserver(()=>dress(r)).observe(r,{childList:true,subtree:true})});
+['#fin','#finSheet'].forEach(q=>{const r=$(q);dress(r);new MutationObserver(()=>dress(r)).observe(r,{childList:true,subtree:true,characterData:true})});
 
 document.addEventListener('click',e=>{const el=e.target.closest('#fin [data-a="gpct"]');if(!el)return;const{a,v}=el.dataset;
  if(a==='gpct'){if(goalBlock())return;D.target=+v;save()}});
@@ -4597,7 +4611,7 @@ function dedupe(){if(!D.v2){['Aposta entre amigos','Recebido de alguém'].forEac
 // planejamento automático
 V.split=()=>{const ym=today().slice(0,7),inc=baseInc(ym),l=D.tx.filter(x=>x.t==='out'&&x.d.startsWith(ym)),tot=sum(l),g=D.cats.filter(c=>c.t==='out').map(c=>({c,v:sum(l.filter(x=>x.c===c.id))})).filter(x=>x.v).sort((a,b)=>b.v-a.v),base=Math.max(inc,tot),guard=D.tx.filter(x=>isCofre(x)&&x.d.startsWith(ym)).reduce((s,x)=>s+(x.t==='out'?x.v:-x.v),0),free=base-tot-guard,hf=(n,c,v)=>`<div class="hf"><div><span><i class="fdot" style="background:${c}"></i>${n}</span><small>${R(v)}, ${Math.round(v/base*100)}%</small></div><div class="fbar"><i style="width:${Math.max(0,v/base*100)}%;background:${c}"></i></div></div>`;let a=0;
  const stops=g.map(x=>{const s=a;a+=x.v/base*100;return`${x.c.c} ${s}% ${a}%`}).concat(guard>0&&base?[`#D9BC7A ${a}% ${a+=guard/base*100}%`]:[],`var(--line) ${a}% 100%`).join();
- return`<div class="fhero fplan">${ring(g.map(x=>({c:x.c.c,v:x.v})).concat({c:'#D9BC7A',v:guard},{c:'#ffffff26',v:free}),ringText('Saídas no mês',tot,inc?`<small>${Math.round(tot/inc*100)}% da renda</small>`:''))}</div>`+card('Por categoria',g.length?g.map(x=>`<div class="hf"><div><span><i class="fdot" style="background:${x.c.c}"></i>${esc(x.c.n)}</span><small>${R(x.v)}, ${Math.round(x.v/base*100)}%</small></div><div class="fbar"><i style="width:${x.v/base*100}%;background:${x.c.c}"></i></div></div>`).join('')+(guard>0?hf('Cofrinho','#D9BC7A',guard):'')+hf('Disponível','var(--line)',free):'<div class="fr"><span>Sem saídas neste mês</span></div>')};
+ return`<section class="fc fplan">${ring(g.map(x=>({c:x.c.c,v:x.v})).concat({c:'#D9BC7A',v:guard},{c:'#88888840',v:free}),ringText('Saídas no mês',tot,inc?`<small>${Math.round(tot/inc*100)}% da renda</small>`:''))}</section>`+card('Por categoria',g.length?g.map(x=>`<div class="hf"><div><span><i class="fdot" style="background:${x.c.c}"></i>${esc(x.c.n)}</span><small>${R(x.v)}, ${Math.round(x.v/base*100)}%</small></div><div class="fbar"><i style="width:${x.v/base*100}%;background:${x.c.c}"></i></div></div>`).join('')+(guard>0?hf('Cofrinho','#D9BC7A',guard):'')+hf('Disponível','var(--line)',free):'<div class="fr"><span>Sem saídas neste mês</span></div>')};
 // Margem consignável e faturas futuras
 {const loan=V.loan,cards=V.card;
  V.loan=()=>{const ym=today().slice(0,7),sal=incomeOf(ym).fix||expected(),par=D.plans.filter(p=>p.loan&&p.paid<p.total).reduce((s,p)=>s+p.v,0),pc=sal?par/sal*100:0,row=(n,v)=>`<div class="fr"><span>${n}</span><b>${v}</b></div>`;
@@ -4725,7 +4739,6 @@ function healthCard(){const t=today(),h=health(t);if(!h)return card('Saúde fina
  const[name,color]=hLevel(h.score);
  const bars=[5,4,3,2,1,0].map(k=>{const m=addM(t.slice(0,7),-k),p=health(k?m+'-'+daysIn(m):t);return`<div style="flex:1;text-align:center;font-size:10px"><div style="height:44px;display:flex;align-items:flex-end"><i style="display:block;width:100%;border-radius:5px;height:${p?Math.max(4,p.score):4}%;background:${p?hLevel(p.score)[1]:'var(--line)'}"></i></div>${m.slice(5)}/${m.slice(2,4)}</div>`}).join('');
  return card('Saúde financeira',`<div style="display:flex;gap:16px;align-items:flex-end"><div style="text-align:center;color:${color}"><b style="font-size:34px;display:block">${h.score}</b><small>${name}</small></div><div style="flex:1;display:flex;gap:6px;align-items:flex-end">${bars}</div></div>`)}
-{const base=V.split;V.split=()=>{const b=base(),mark='<section class="fc"><h3>Por categoria';return b.includes(mark)?b.replace(mark,()=>healthCard()+mark):b+healthCard()}}
 // metas mensais com déficit
 // histórico: filtros
 const FX=()=>({per:'',cats:[],pay:'',kind:'',sort:'new',a:'',b:''});let fx=FX(),on=false,fopen=false;
@@ -4804,13 +4817,15 @@ function bUso(b){const cats=D.cats.filter(c=>c.t==='out'&&!/^cofre/.test(c.id)).
  const tx=din>0?id():'';if(tx)D.tx.push({id:tx,t:'out',v:din,c:f.c,d:f.d,desc:f.desc});
  bAdd({b:b.id,k:'uso',v,d:f.d,c:f.c,desc:f.desc,tx});save()})}
 function bAjuste(b){sheet('Ajustar saldo',F('Saldo correto agora','v',bSaldo(b),'number','required'),f=>{const dif=cent(f.v-bSaldo(b));if(+f.v<0||!dif)return false;bAdd({b:b.id,k:'aj',v:dif,desc:'Ajuste de saldo'});save()})}
+function bRemove(b){if(!confirm('Excluir o benefício '+b.n+'? O saldo e o histórico dele serão apagados. Saídas pagas em dinheiro continuam no Histórico.'))return;
+ D.ben=L('ben').filter(x=>x.id!==b.id);D.benMov=L('benMov').filter(x=>x.b!==b.id);save()}
 function bDel(mid){const m=L('benMov').find(x=>x.id===mid);if(!m)return;const resto=L('benMov').filter(x=>x.id!==mid&&x.ref!==mid),b=L('ben').find(x=>x.id===m.b);
  if(b&&bSaldo(b,resto)<0)return alert('Excluir deixaria o saldo negativo. Exclua antes os usos.');
  if(!confirm(m.tx?'Excluir o uso e também a parte em dinheiro no Histórico?':'Excluir esta movimentação?'))return;
  D.benMov=resto;if(m.tx)D.tx=D.tx.filter(x=>x.id!==m.tx);save()}
 V.ben=()=>{const l=L('ben'),m=today().slice(0,7),btn=(a,i,t)=>`<button class="fb" data-b="${a}" data-i="${i}">${t}</button>`;
  const topo=l.length?`<div class="fhero"><small>Saldo de benefícios (uso restrito)</small><div class="fbig">${R(l.filter(b=>b.ativo).reduce((s,b)=>s+bSaldo(b),0))}</div></div>`:card('','<p>Nenhum benefício cadastrado.</p>');
- const cards=l.map(b=>card(esc(b.n)+(b.ativo?'':' (inativo)'),`<div class="fr"><span>Disponível</span><b>${R(bSaldo(b))}</b></div>`+(b.ativo&&b.mensal>0&&!bTem(b,m)?`<div class="fr"><span>Recarga aguardando confirmação<small>${R(b.mensal)}, prevista para o dia ${b.dia}</small></span>${btn('conf',b.id,'Confirmar')}</div>`:'')+`<div class="ftabs" style="flex-wrap:wrap">${b.ativo?btn('uso',b.id,'Usar')+btn('extra',b.id,'Crédito')+btn('aj',b.id,'Ajustar'):''}${btn('edit',b.id,'Editar')}</div>`)).join('');
+ const cards=l.map(b=>card(esc(b.n)+(b.ativo?'':' (inativo)'),`<div class="fr"><span>Disponível</span><b>${R(bSaldo(b))}</b></div>`+(b.ativo&&b.mensal>0&&!bTem(b,m)?`<div class="fr"><span>Recarga aguardando confirmação<small>${R(b.mensal)}, prevista para o dia ${b.dia}</small></span>${btn('conf',b.id,'Confirmar')}</div>`:'')+`<div class="ftabs" style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${b.ativo?btn('uso',b.id,'Usar')+btn('extra',b.id,'Crédito')+btn('aj',b.id,'Ajustar'):''}${btn('edit',b.id,'Editar dados')}${btn('excluir',b.id,'Excluir')}</div>`)).join('');
  const hist=[...L('benMov')].sort((a,b)=>b.d.localeCompare(a.d)).slice(0,50).map(x=>`<div class="fr"><span>${esc(x.desc)}<small>${br(x.d)}, ${esc(l.find(b=>b.id===x.b)?.n||'')}</small></span><b>${x.k==='uso'||x.v<0?'− ':'+ '}${R(Math.abs(x.v))}</b>${btn('del',x.id,'×')}</div>`).join('');
  return topo+cards+`<button class="fb fp fwide" data-b="novo">Adicionar benefício</button>`+(hist?card('Histórico',hist):'')};
 const calSemBen=V.cal;V.cal=()=>{const m=csel.slice(0,7),v=cent(L('benMov').filter(x=>x.k==='uso'&&x.d.startsWith(m)).reduce((s,x)=>s+x.v,0));
@@ -4818,7 +4833,7 @@ const calSemBen=V.cal;V.cal=()=>{const m=csel.slice(0,7),v=cent(L('benMov').filt
 HEAD.ben=['Benefícios',''];
 $('#finDrawer nav').insertAdjacentHTML('beforeend','<button class="fb" data-a="tab" data-v="ben"><i><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18v13H3zM3 10h18"/></svg></i><span>Benefícios</span><em>›</em></button>');
 document.addEventListener('click',e=>{const el=e.target.closest('#fin [data-b]');if(!el)return;const{b:a,i}=el.dataset,b=L('ben').find(x=>x.id===i);
- if(a==='novo')bForm();else if(a==='del')bDel(i);else if(b)({conf:()=>bCred(b,today().slice(0,7)),extra:()=>bCred(b),uso:()=>bUso(b),aj:()=>bAjuste(b),edit:()=>bForm(b)})[a]?.()});
+ if(a==='novo')bForm();else if(a==='del')bDel(i);else if(b)({conf:()=>bCred(b,today().slice(0,7)),extra:()=>bCred(b),uso:()=>bUso(b),aj:()=>bAjuste(b),edit:()=>bForm(b),excluir:()=>bRemove(b)})[a]?.()});
 // importação de extrato
 let imp=[],page=0,keep=true;const ik=()=>'import_'+uid,hold=()=>{try{localStorage.setItem(ik(),JSON.stringify(imp))}catch(e){}};
 const num=s=>{let t=String(s).replace(/[^\d,.\-]/g,'');if(t.lastIndexOf(',')>t.lastIndexOf('.'))t=t.replace(/\./g,'').replace(',','.');else t=t.replace(/,/g,'');return parseFloat(t)};
@@ -4939,7 +4954,7 @@ function linkInfo(){const k=D.cofreLink,g=k&&L('mgoals').find(m=>m.id===k.id);if
  return`<div class="mseal"><span>${esc(g.n)}: ${R(cofreBal())} de ${R(k.alvo)}</span><b>${p}%</b></div><div class="fbar"><i style="width:${p}%;background:var(--brand)"></i></div>`}
 V.cofre=()=>{const m=moves(),t=k=>sum(m.filter(o=>o.x.t===k).map(o=>o.x)),max=Math.max(1,...m.map(o=>o.s));
  const chart=m.length>1?`<svg viewBox="0 0 300 80" width="100%" role="img" aria-label="Evolução do saldo"><polyline fill="none" stroke="var(--brand)" stroke-width="3" stroke-linejoin="round" points="${m.map((o,i)=>(4+i*292/(m.length-1))+','+(76-Math.max(0,o.s)/max*72)).join(' ')}"/></svg>`:'<p class="slock">A evolução aparece a partir de 2 movimentações.</p>';
- return`<div class="fhero hh" style="text-align:center"><small>Saldo guardado</small><div class="sbig">${R(cofreBal())}</div></div><div class="sacts"><button class="fall" data-a="cofre" data-v="out">Adicionar</button><button class="fall" data-a="cofre" data-v="in">Retirar</button></div>`
+ return`<div class="fhero hh" style="text-align:center"><small>Saldo guardado</small><div class="sbig">${R(cofreBal())}</div></div><div class="cacts"><button type="button" class="fb fp" data-a="cofre" data-v="out">${svgi('M12 5v14M5 12h14')}<span>Adicionar</span></button><button type="button" class="fb" data-a="cofre" data-v="in">${svgi('M5 12h14')}<span>Resgatar</span></button></div>`
  +card('Resumo',line2('Depósitos',R(t('out')))+line2('Retiradas',R(t('in')))+line2('Movimentações',m.length))+card('Evolução do saldo',chart)
  +card('Meta vinculada',linkInfo()+(L('mgoals').length?`<button class="fall" data-co="link">${D.cofreLink?'Alterar vínculo':'Vincular a uma meta'}</button>`:'<p class="slock">Crie uma meta com nome em Metas para vincular.</p>'))
  +card('Histórico',m.length?m.slice().reverse().map(o=>`<div class="fr" data-co="edit" data-i="${o.x.id}"><span>${esc(o.x.desc||'Cofrinho')}<small>${o.x.t==='out'?'Depósito':'Retirada'} · ${br(o.x.d)}</small></span><b style="text-align:right;color:var(${o.x.t==='out'?'--profit':'--withdraw'})">${o.x.t==='out'?'+':'−'} ${R(o.x.v)}<small>saldo ${R(o.s)}</small></b></div>`).join(''):'<p class="slock">Nenhuma movimentação ainda.</p>')};
@@ -4957,32 +4972,33 @@ const nowM=()=>today().slice(0,7),noInc=c=>(D.incomeFlag?.[c.id]??!/transfer|ree
 const neutro=x=>isCofre(x)||!!x.own||(x.t==='out'&&!x.ref&&L('cardTx').length>0&&/pagamento (de |da )?fatura/i.test(x.desc||''));
 const isIncome=x=>x.t==='in'&&!neutro(x)&&!x.loan&&!isJur(x)&&noInc(D.cats.find(c=>c.id===x.c)||{n:''});
 const realized=m=>baseInc(m),refInc=()=>D.ref?.v||D.pay||0;
-const avg3=()=>{const de=String(D.ref?.at||'').slice(0,7),ms=[...new Set(D.tx.map(x=>x.d.slice(0,7)))].filter(m=>m<nowM()&&m>=de&&incomeOf(m).fix>0).sort().slice(-3);return ms.length?Math.round(ms.reduce((a,m)=>a+incomeOf(m).fix,0)/ms.length*100)/100:0};
-const predicted=m=>D.pred?.[m]||avg3()||refInc()||lastPay();
+const avg3=()=>{const de=String(D.ref?.at||'').slice(0,7),v=[...new Set(D.tx.map(x=>x.d.slice(0,7)))].filter(m=>m<nowM()&&m>de&&incomeOf(m).fix>0).sort().slice(-4).map(m=>incomeOf(m).fix).sort((a,b)=>a-b),n=v.length;return n<2?0:Math.round((v[(n-1)>>1]+v[n>>1])*50)/100};
+const predicted=m=>D.pred?.[m]||avg3()||refInc();
 const rawSave=m=>L('mgoals').length?saveRaw(m):planInc(m)*(D.target??30)/100,sigSave=()=>JSON.stringify([D.target,L('mgoals')]);
 // Guarda o valor confirmado do mês atual; meses encerrados não são regravados.
 function confirmSave(force){const m=nowM(),v=Math.round(rawSave(m)*100)/100;if(!(planInc(m)>0))return;D.conf||={};D.sig||={};
- if(force||D.conf[m]==null||D.sig[m]!==sigSave()){D.conf[m]=v;D.sig[m]=sigSave();save()}}
+ if(D.conf[m]!==v||D.sig[m]!==sigSave()){D.conf[m]=v;D.sig[m]=sigSave();save()}}
 const sobraBase=V.sobra;V.sobra=()=>{confirmSave();const m=nowM(),inc=planInc(m),a=D.conf?.[m],b=rawSave(m);
- const pct=L('mgoals').filter(g=>g.kind==='pct').map(g=>`<div class="fr"><span>${esc(g.n)}<small>${g.val}% da renda prevista (${R(inc)})</small></span><b>${R(inc*g.val/100)}</b></div>`).join('');
- return(a!=null&&Math.abs(a-b)>=0.01?card('A previsão de renda mudou',line2('Valor confirmado',R(a))+line2('Novo valor',R(b))+'<button class="fall" data-in="upd">Atualizar planejamento</button>'):'')+sobraBase()+(pct?card('Contribuição mensal',pct):'')};
+ const pct=L('mgoals').filter(g=>g.kind==='pct').map(g=>`<div class="fr"><span>${esc(g.n)}<small>${g.val}% da renda recebida (${R(inc)})</small></span><b>${R(inc*g.val/100)}</b></div>`).join('');
+ return(false?card('A previsão de renda mudou',line2('Valor confirmado',R(a))+line2('Novo valor',R(b))+'<button class="fall" data-in="upd">Atualizar planejamento</button>'):'')+sobraBase()+(pct?card('Contribuição mensal',pct):'')};
 const calBase=V.cal;if(calBase)V.cal=()=>calBase()+card('Projeção',[1,2,3].map(k=>{const m=addM(nowM(),k),i=planInc(m),f=fixedOf(m),g=rawSave(m);return`<div class="fr"><span>${mlab(m)}<small>Renda prevista ${R(i)}<br>Contas e parcelas ${R(f)}<br>Metas ${R(g)}</small></span><b style="color:var(${i-f-g<0?'--withdraw':'--profit'})">${R(i-f-g)}</b></div>`}).join(''));
 const profBase=V.profile;setTimeout(()=>{const p=V.profile;V.profile=()=>p().replace('<div class="fhero fprof">',card('Minha renda',prow('inc','Renda mensal',refInc()?R(refInc()):'Não configurada',IC.d))+'<div class="fhero fprof">')});
 document.head.insertAdjacentHTML('beforeend','<style>#finSheet .rnd .rtop{border:1px solid var(--line);border-radius:20px;padding:18px;margin-bottom:18px;background:var(--surface-2)}#finSheet .rnd small{color:var(--ink-soft);font-size:12px}#finSheet .rnd .rtop strong{display:block;font-size:30px;margin:2px 0 14px}#finSheet .rnd .rtop>div{display:grid;grid-template-columns:1fr 1fr;gap:12px;border-top:1px solid var(--line);padding-top:12px}#finSheet .rnd .rtop b{display:block;font-size:15px}#finSheet .rnd .rhint{display:block;margin:6px 2px 0}#finSheet .rnd details{margin:16px 0;border:1px solid var(--line);border-radius:16px;padding:14px}#finSheet .rnd h4{margin:18px 0 10px;font-size:14px}#finSheet .rnd .rcats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px}#finSheet .rnd .rcats label{position:relative;margin:0;display:flex}#finSheet .rnd .rcats input{position:absolute;opacity:0;width:1px;height:1px}#finSheet .rnd .rcats span{flex:1;display:flex;align-items:center;min-height:48px;padding:8px 12px;border:1px solid var(--line);border-radius:14px;font-size:13px;color:var(--ink-soft)}#finSheet .rnd .rcats input:checked+span{border-color:var(--brand);background:color-mix(in srgb,var(--brand) 18%,transparent);color:var(--ink);font-weight:700}#finSheet .rnd .rcats input:checked+span::before{content:"✓";margin-right:8px}#finSheet .rnd .rcats input:focus-visible+span{outline:2px solid var(--brand)}</style>');
 panels.inc=()=>{const m=nowM(),cats=D.cats.filter(c=>c.t==='in'&&!/^cofre/.test(c.id));
  const av=avg3(),st=(n,v)=>`<div><small>${n}</small><b>${v}</b></div>`;
- sheet('Minha renda',`<div class="rnd"><div class="rtop"><small>Recebido neste mês</small><strong>${R(realized(m))}</strong><div>${st('Previsto no mês',R(planInc(m)))}${st('Média do salário',av?R(av):'Sem meses completos')}</div></div>`
+ sheet('Minha renda',`<div class="rnd"><div class="rtop"><small>Recebido neste mês</small><strong>${R(realized(m))}</strong><div>${st('Previsto no mês',R(planInc(m)))}${st('Salário habitual',av?R(av):'Pouco histórico')}</div></div>`
  +F('Renda mensal de referência (R$)','ref',refInc()||'','number')+(D.ref?.at?`<small class="rhint">Atualizada em ${new Date(D.ref.at).toLocaleDateString('pt-BR')}</small>`:'')
+ +(refInc()?`<button type="button" class="fb" onclick="this.closest('.rnd').querySelector('[name=ref]').value='';this.textContent='Toque em salvar para remover'">Remover renda de referência</button>`:'')+'<small class="rhint">Vale a partir de hoje, só para previsões. Meses anteriores não mudam.</small>'
  +'<details><summary>Ajustar a previsão de um mês</summary>'+F('Mês','m',m,'month')+F('Previsão (vazio = automática)','pv',D.pred?.[m]||'','number')+'</details>'
  +'<h4>O que conta como renda</h4><div class="rcats">'+cats.map(c=>`<label><input type="checkbox" name="k_${esc(c.id)}" ${noInc(c)?'checked':''}><span>${esc(c.n)}</span></label>`).join('')+'</div></div>',
- ()=>{const q=s=>document.querySelector('#finSheet [name="'+s+'"]'),v=+q('ref').value;if(v>0&&v!==D.ref?.v){D.ref={v,at:new Date().toISOString()}}
+ ()=>{const q=s=>document.querySelector('#finSheet [name="'+s+'"]'),v=+q('ref').value;if(v>0&&v!==refInc()){if(!confirm('Salvar '+R(v)+' como renda de referência a partir de hoje?'))return false;D.ref={v,at:new Date().toISOString()};D.pay=0}else if(!(v>0)&&refInc()){if(!confirm('Remover a renda de referência?'))return false;D.ref=null;D.pay=0}
   const mm=q('m').value,pv=+q('pv').value;if(mm>=nowM()){D.pred||={};if(pv>0)D.pred[mm]=pv;else delete D.pred[mm]}
   D.incomeFlag||={};cats.forEach(c=>D.incomeFlag[c.id]=q('k_'+c.id).checked);save()})};
 document.addEventListener('click',e=>{if(e.target.closest('[data-in="upd"]')){confirmSave(true);render()}});
 // Prévia da meta em porcentagem.
 document.getElementById('finSheet').addEventListener('input',e=>{const s=e.currentTarget,k=s.querySelector('[name="kind"]'),v=s.querySelector('[name="val"]');if(!k||!v)return;
  let p=s.querySelector('.ipre');if(!p){p=document.createElement('p');p.className='mseal ipre';v.after(p)}
- const i=planInc(nowM());p.hidden=k.value!=='pct'||!(+v.value>0);p.textContent=`Renda prevista ${R(i)} · ${+v.value}% = ${R(i*v.value/100)}`});
+ const i=planInc(nowM());p.hidden=k.value!=='pct'||!(+v.value>0);p.textContent=`Renda recebida ${R(i)} · ${+v.value}% = ${R(i*v.value/100)}`});
 
 
 // Seletor compacto de categoria: os botões originais continuam no formulário (ocultos), então o salvamento não muda.
@@ -5240,7 +5256,7 @@ function mask(o){
  o.form?.addEventListener('reset',()=>setTimeout(paint));
 }
 const scan=()=>document.querySelectorAll(SEL).forEach(mask);
-new MutationObserver(scan).observe(document.body,{childList:true,subtree:true});scan();
+new MutationObserver(scan).observe(document.body,{childList:true,subtree:true,characterData:true});scan();
 })();
 </script>
 <style>#finSheet form:has(input[name="dn"]){grid-template-columns:repeat(3,minmax(0,1fr))}</style>
@@ -5484,7 +5500,9 @@ html button:focus-visible{outline:2px solid #386BFF;outline-offset:2px}
 #fin .phead button{width:44px;height:44px;border:0;background:none;color:#F5F5F5;font-size:30px}
 #fin .pwide{width:100%;margin:12px 0}
 #fin .padv summary{padding:13px 0;color:#A1A1AA;cursor:pointer}
-#fin .pbar{position:sticky;bottom:calc(env(safe-area-inset-bottom,0px) - 22px);z-index:20;display:flex;align-items:center;gap:8px;margin-top:14px;padding:10px 10px 10px 14px;background:#191919;border:1px solid #303030;border-radius:18px}
+#fin .pbar{position:fixed;left:12px;right:12px;max-width:440px;margin:0 auto;bottom:calc(96px + env(safe-area-inset-bottom,0px));z-index:902;display:flex;align-items:center;gap:8px;padding:10px 10px 10px 14px;background:#191919;border:1px solid #303030;border-radius:18px}
+#fin .w:has(.pbar){padding-bottom:84px}
+#fin .pbar{box-shadow:0 8px 24px #0009}
 #fin .pbar span{flex:1;font-size:13px;color:#A1A1AA}
 @media (prefers-reduced-motion:reduce){html button{transition:none!important}}
 #fin .w>header.apph{display:flex;align-items:center;gap:14px;height:auto;min-height:80px;margin:0 0 16px;padding:0 0 14px;border-bottom:1px solid #232323}
@@ -5557,6 +5575,8 @@ new MutationObserver(()=>{const now=d.style.display==='block';if(now===open)retu
 .copt:active{transform:scale(.97)}.copt[aria-pressed="true"]{border-color:var(--brand);background:color-mix(in srgb,var(--brand) 16%,transparent)}
 #cpick.out{opacity:0;pointer-events:none;transition:opacity .22s}#cpick.out>div{transform:translateY(40px);transition:transform .22s}
 @keyframes cpf{from{opacity:0}}@keyframes cpu{from{transform:translateY(60px) scale(.98);opacity:0}}
+#cpick{align-items:center;padding:16px;box-sizing:border-box}
+#cpick>div{border-radius:24px;max-height:min(82vh,100%);padding-bottom:16px}
 @media(prefers-reduced-motion:reduce){#cpick,#cpick>div{animation:none!important;transition:none!important}}</style>
 
 
@@ -5566,5 +5586,35 @@ new MutationObserver(()=>{const now=d.style.display==='block';if(now===open)retu
 #finSheet .cfield{background:color-mix(in srgb,var(--ink) 7%,var(--surface));border-color:transparent}
 #finSheet .cfield .ph{color:var(--ink-soft);font-weight:600}
 #finSheet .cfield>b{color:var(--ink-soft);font-size:20px}</style>
+<script>
+// Contraste automático: muda só o tom do verde/vermelho conforme a cor real do card.
+(function(){
+const lum=c=>{const f=v=>(v/=255)<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4);return .2126*f(c[0])+.7152*f(c[1])+.0722*f(c[2])};
+const ratio=(a,b)=>(Math.max(a,b)+.05)/(Math.min(a,b)+.05);
+const rgb=(h,s,l)=>[0,8,4].map(n=>{const k=(n+h/30)%12;return Math.round(255*(l-s*Math.min(l,1-l)*Math.max(-1,Math.min(k-3,9-k,1))))});
+// Tom mais vivo que alcança 4,5:1; se nenhum alcançar, o de maior contraste.
+function pick(bg,h){const b=lum(bg);let best,top=0;
+ const list=b>.18?[36,30,26,22,18,14,10]:[68,72,76,80,84,88];
+ for(const l of list){const c=rgb(h,.85,l/100),r=ratio(lum(c),b);if(r>=4.5)return c;if(r>top){top=r;best=c}}return best}
+// Lê as cores opacas do degradê (ou a cor de fundo) e tira a média.
+function bgOf(el){const s=getComputedStyle(el),found=[];
+ (s.backgroundImage+' '+s.backgroundColor).replace(/(rgba?|color)\(([^)]*)\)/g,(m,f,a)=>{const n=a.replace('srgb','').split(/[\s,\/]+/).filter(Boolean).map(Number),al=n.length>3?n[3]:1;
+  if(al>.5)found.push(n.slice(0,3).map(v=>f==='color'?v*255:v))});
+ return found.length?[0,1,2].map(i=>found.reduce((t,c)=>t+c[i],0)/found.length):null}
+const set=(e,c)=>[e,...e.querySelectorAll('b,small')].forEach(x=>{const v='rgb('+c.join(',')+')';x.style.setProperty('color',v,'important');x.style.setProperty('-webkit-text-fill-color',v,'important')});
+function home(){document.querySelectorAll('#fin .fhero.hh').forEach(h=>{const bg=bgOf(h);if(!bg)return;const l=lum(bg),
+ base=ratio(l,0)>=ratio(l,1)?[0,0,0]:[255,255,255],big=h.querySelector('.fbig'),real=h.querySelector('.hreal b');
+ if(big)set(big,base);if(!real)return;const t=real.textContent,num=/\d/.test(t)&&!/^[^\d]*0,00/.test(t);
+ set(real,num?pick(bg,/[-−]/.test(t)?0:145):base)})}
+function paint(){home();document.querySelectorAll('#fin .fhero .cst.pos,#fin .fhero .cst.neg,#fin .fhero .fpace.m-in,#fin .fhero .fpace.m-out').forEach(e=>{
+ const bg=bgOf(e.closest('.fhero'));if(!bg)return;
+ const color='rgb('+pick(bg,e.matches('.neg,.m-out')?0:145).join(',')+')';
+ [e,...e.querySelectorAll('b,small')].forEach(x=>{x.style.setProperty('color',color,'important');x.style.setProperty('-webkit-text-fill-color',color,'important')})})}
+let wait;const later=()=>{clearTimeout(wait);wait=setTimeout(paint,30)};
+new MutationObserver(later).observe(document.body,{childList:true,subtree:true,characterData:true});
+new MutationObserver(later).observe(document.documentElement,{attributes:true});
+later();
+})();
+</script>
 </body>
 </html>
