@@ -4838,6 +4838,86 @@ document.addEventListener('click',e=>{const el=e.target.closest('#fin [data-a]')
   f=>{if(!(+f.v>0))return false;Object.assign(x,{desc:f.desc,v:+f.v,d:f.d,t:f.t,c:D.cats.some(c=>c.id===f.c&&c.t===f.t)?f.c:''});hold()})}});
 document.head.insertAdjacentHTML('beforeend','<style>#fin .iit.off{opacity:.45}.iact{display:flex;gap:6px;margin-top:8px}#fin .iact select{flex:1;min-width:0}.iact .fb{border:1px solid var(--line)}p.fpg{margin:8px 0}</style>');
 const app=$('#app');$('.top-bar').insertAdjacentHTML('afterbegin','<button class="fb" id="finMenu" data-a="menu" aria-label="Menu">☰</button><h2 id="finGiro">Giro de Capital</h2>');
+
+// Ícones dos itens do menu que estavam sem símbolo.
+for(const[v,d]of[['health','M3 12h4l3-8 4 16 3-8h4'],['bkp','M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6zM9 12l2 2 4-4']]){
+ const b=document.querySelector(`#finDrawer [data-v="${v}"]`);
+ if(b&&!b.querySelector('i'))b.insertAdjacentHTML('afterbegin',`<i>${svgi(d)}</i>`)}
+
+
+// Cofrinho como ferramenta própria. Objetivos antigos ficam arquivados nos dados (nada é apagado).
+Object.assign(HEAD,{sobra:['Metas'],an:['Histórico'],cal:['Calendário'],cofre:['Cofrinho'],profile:['Perfil']});
+const archiveGoals=()=>{if(!D.goals?.length)return;D.goalsArchive=[...(D.goalsArchive||[]),...D.goals];D.goals=[];save()};
+const moves=(l=D.tx)=>{let t=0;return l.filter(isCofre).sort((a,b)=>(a.d+(a.h||'')).localeCompare(b.d+(b.h||''))).map(x=>({x,s:t=Math.round((t+(x.t==='out'?x.v:-x.v))*100)/100}))};
+function linkInfo(){const k=D.cofreLink,g=k&&L('mgoals').find(m=>m.id===k.id);if(!g)return'';const p=Math.max(0,Math.min(100,Math.floor(cofreBal()/k.alvo*100)));
+ return`<div class="mseal"><span>${esc(g.n)}: ${R(cofreBal())} de ${R(k.alvo)}</span><b>${p}%</b></div><div class="fbar"><i style="width:${p}%;background:var(--brand)"></i></div>`}
+V.cofre=()=>{const m=moves(),t=k=>sum(m.filter(o=>o.x.t===k).map(o=>o.x)),max=Math.max(1,...m.map(o=>o.s));
+ const chart=m.length>1?`<svg viewBox="0 0 300 80" width="100%" role="img" aria-label="Evolução do saldo"><polyline fill="none" stroke="var(--brand)" stroke-width="3" stroke-linejoin="round" points="${m.map((o,i)=>(4+i*292/(m.length-1))+','+(76-Math.max(0,o.s)/max*72)).join(' ')}"/></svg>`:'<p class="slock">A evolução aparece a partir de 2 movimentações.</p>';
+ return`<div class="fhero hh" style="text-align:center"><small>Saldo guardado</small><div class="sbig">${R(cofreBal())}</div></div><div class="sacts"><button class="fall" data-a="cofre" data-v="out">Adicionar</button><button class="fall" data-a="cofre" data-v="in">Retirar</button></div>`
+ +card('Resumo',line2('Depósitos',R(t('out')))+line2('Retiradas',R(t('in')))+line2('Movimentações',m.length))+card('Evolução do saldo',chart)
+ +card('Meta vinculada',linkInfo()+(L('mgoals').length?`<button class="fall" data-co="link">${D.cofreLink?'Alterar vínculo':'Vincular a uma meta'}</button>`:'<p class="slock">Crie uma meta com nome em Metas para vincular.</p>'))
+ +card('Histórico',m.length?m.slice().reverse().map(o=>`<div class="fr" data-co="edit" data-i="${o.x.id}"><span>${esc(o.x.desc||'Cofrinho')}<small>${o.x.t==='out'?'Depósito':'Retirada'} · ${br(o.x.d)}</small></span><b style="text-align:right;color:var(${o.x.t==='out'?'--profit':'--withdraw'})">${o.x.t==='out'?'+':'−'} ${R(o.x.v)}<small>saldo ${R(o.s)}</small></b></div>`).join(''):'<p class="slock">Nenhuma movimentação ainda.</p>')};
+const valid=l=>{if(moves(l).every(o=>o.s>=-0.005))return true;alert('Essa mudança deixaria o cofrinho negativo.');return false};
+document.addEventListener('click',e=>{const el=e.target.closest('[data-co]');if(!el)return;const{co,i}=el.dataset;
+ if(co==='link'){const k=D.cofreLink;sheet('Vincular meta',S('Meta','id',[['','Nenhuma'],...L('mgoals').map(g=>[g.id,g.n])],k?.id||'')+F('Valor total a juntar','alvo',k?.alvo||'','number'),f=>{if(!f.id){delete D.cofreLink}else{if(!(+f.alvo>0)){alert('Informe o valor total.');return false}D.cofreLink={id:f.id,alvo:+f.alvo}}save()});return}
+ const x=D.tx.find(t=>t.id===i);if(!x)return;
+ if(co==='del'){if(!confirm('Excluir esta movimentação? O saldo disponível será recalculado.'))return;const l=D.tx.filter(t=>t!==x);if(!valid(l))return;D.tx=l;close();save();return}
+ sheet('Editar movimentação',F('Descrição','n',x.desc||'','text','required')+F('Valor','v',x.v,'number','required')+F('Data','d',x.d,'date','required'),f=>{const n={...x,desc:f.n,v:Math.round(+f.v*100)/100,d:f.d};if(!(n.v>0))return false;const l=D.tx.map(t=>t===x?n:t);if(!valid(l)||!confirm('Salvar a alteração?'))return false;D.tx=l;save()},`<button type="button" class="fb" data-co="del" data-i="${x.id}">Excluir</button>`)});
+document.querySelector('#finDrawer [data-v="plans"]').insertAdjacentHTML('afterend',`<button class="fb" data-a="tab" data-v="cofre"><i>${svgi('M4 8h16v11H4zM8 8V5h8v3M12 12v3')}</i><span>Cofrinho</span><em>›</em></button>`);
+
+
+// Motor central de renda: todas as ferramentas usam planInc / expected, que vêm daqui.
+const nowM=()=>today().slice(0,7),noInc=c=>(D.incomeFlag?.[c.id]??!/transfer|reembols|estorn|empr[eé]stimo|resgat|cofrinho/i.test(c.n));
+const isIncome=x=>x.t==='in'&&!isCofre(x)&&!x.loan&&!isJur(x)&&noInc(D.cats.find(c=>c.id===x.c)||{n:''});
+const realized=m=>baseInc(m),refInc=()=>D.ref?.v||D.pay||0;
+const avg3=()=>{const l=[1,2,3].map(k=>realized(addM(nowM(),-k)));return l.every(v=>v>0)?Math.round(l.reduce((a,b)=>a+b)/3*100)/100:0};
+const predicted=m=>D.pred?.[m]||avg3()||refInc()||lastPay();
+const rawSave=m=>L('mgoals').length?saveRaw(m):planInc(m)*(D.target??30)/100,sigSave=()=>JSON.stringify([D.target,L('mgoals')]);
+// Guarda o valor confirmado do mês atual; meses encerrados não são regravados.
+function confirmSave(force){const m=nowM(),v=Math.round(rawSave(m)*100)/100;if(!(planInc(m)>0))return;D.conf||={};D.sig||={};
+ if(force||D.conf[m]==null||D.sig[m]!==sigSave()){D.conf[m]=v;D.sig[m]=sigSave();save()}}
+const sobraBase=V.sobra;V.sobra=()=>{confirmSave();const m=nowM(),inc=planInc(m),a=D.conf?.[m],b=rawSave(m);
+ const pct=L('mgoals').filter(g=>g.kind==='pct').map(g=>`<div class="fr"><span>${esc(g.n)}<small>${g.val}% da renda prevista (${R(inc)})</small></span><b>${R(inc*g.val/100)}</b></div>`).join('');
+ return(a!=null&&Math.abs(a-b)>=0.01?card('A previsão de renda mudou',line2('Valor confirmado',R(a))+line2('Novo valor',R(b))+'<button class="fall" data-in="upd">Atualizar planejamento</button>'):'')+sobraBase()+(pct?card('Contribuição mensal',pct):'')};
+const calBase=V.cal;if(calBase)V.cal=()=>calBase()+card('Projeção',[1,2,3].map(k=>{const m=addM(nowM(),k),i=planInc(m),f=fixedOf(m),g=rawSave(m);return`<div class="fr"><span>${mlab(m)}<small>Renda prevista ${R(i)}<br>Contas e parcelas ${R(f)}<br>Metas ${R(g)}</small></span><b style="color:var(${i-f-g<0?'--withdraw':'--profit'})">${R(i-f-g)}</b></div>`}).join(''));
+const profBase=V.profile;setTimeout(()=>{const p=V.profile;V.profile=()=>p().replace('<div class="fhero fprof">',card('Minha renda',prow('inc','Renda mensal',refInc()?R(refInc()):'Não configurada',IC.d))+'<div class="fhero fprof">')});
+panels.inc=()=>{const m=nowM(),cats=D.cats.filter(c=>c.t==='in'&&!/^cofre/.test(c.id));
+ sheet('Minha renda',F('Renda mensal de referência','ref',refInc()||'','number')+(D.ref?.at?`<small>Atualizada em ${new Date(D.ref.at).toLocaleDateString('pt-BR')}</small>`:'')
+ +line2('Prevista neste mês',R(planInc(m)))+line2('Realizada neste mês',R(realized(m)))+line2('Média dos 3 últimos meses',avg3()?R(avg3()):'Sem histórico')
+ +F('Mês para ajustar a previsão','m',m,'month')+F('Previsão desse mês (vazio = automática)','pv',D.pred?.[m]||'','number')
+ +'<label>Categorias que contam como renda</label>'+cats.map(c=>`<label style="display:flex;gap:10px;align-items:center;min-height:36px"><input type="checkbox" name="k_${esc(c.id)}" ${noInc(c)?'checked':''} style="width:20px;height:20px">${esc(c.n)}</label>`).join(''),
+ ()=>{const q=s=>document.querySelector('#finSheet [name="'+s+'"]'),v=+q('ref').value;if(v>0&&v!==D.ref?.v){D.ref={v,at:new Date().toISOString()}}
+  const mm=q('m').value,pv=+q('pv').value;if(mm>=nowM()){D.pred||={};if(pv>0)D.pred[mm]=pv;else delete D.pred[mm]}
+  D.incomeFlag||={};cats.forEach(c=>D.incomeFlag[c.id]=q('k_'+c.id).checked);save()})};
+document.addEventListener('click',e=>{if(e.target.closest('[data-in="upd"]')){confirmSave(true);render()}});
+// Prévia da meta em porcentagem.
+document.getElementById('finSheet').addEventListener('input',e=>{const s=e.currentTarget,k=s.querySelector('[name="kind"]'),v=s.querySelector('[name="val"]');if(!k||!v)return;
+ let p=s.querySelector('.ipre');if(!p){p=document.createElement('p');p.className='mseal ipre';v.after(p)}
+ const i=planInc(nowM());p.hidden=k.value!=='pct'||!(+v.value>0);p.textContent=`Renda prevista ${R(i)} · ${+v.value}% = ${R(i*v.value/100)}`});
+
+
+// Seletor compacto de categoria: os botões originais continuam no formulário (ocultos), então o salvamento não muda.
+{const root=document.getElementById('finSheet');
+const info=r=>({n:r.parentElement.querySelector('span').textContent,c:r.parentElement.style.getPropertyValue('--c')});
+const face=r=>{const{n,c}=r?info(r):{n:'Escolher categoria',c:'var(--brand)'};return`<i style="--c:${c}">${esc(n[0].toUpperCase())}</i><span>${esc(n)}</span>`};
+function open(box,field){const radios=[...box.querySelectorAll('input[name="c"]')],o=document.createElement('div');o.id='cpick';
+ o.innerHTML='<div role="dialog" aria-modal="true" aria-label="Selecionar categoria"><header><h3>Selecionar categoria</h3><button type="button" data-x aria-label="Fechar">✕</button></header><input type="search" placeholder="Pesquisar" aria-label="Pesquisar categoria"><div class="clist">'
+  +radios.map((r,k)=>`<button type="button" class="copt" data-k="${k}" aria-pressed="${r.checked}">${face(r)}${r.checked?'<b>✓</b>':''}</button>`).join('')+'<p hidden>Nenhuma categoria encontrada.</p></div></div>';
+ const vv=window.visualViewport,fit=()=>{if(vv){o.style.height=vv.height+'px';o.style.top=vv.offsetTop+'px'}};
+ const close2=()=>{vv?.removeEventListener('resize',fit);o.classList.add('out');setTimeout(()=>o.remove(),230);field.focus({preventScroll:true})};
+ const norm=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+ o.addEventListener('input',e=>{e.stopPropagation();const q=norm(e.target.value);let n=0;o.querySelectorAll('.copt').forEach(b=>{const ok=norm(b.querySelector('span').textContent).includes(q);b.style.display=ok?'':'none';n+=ok});o.querySelector('p').hidden=n>0});
+ o.addEventListener('click',e=>{e.stopPropagation();const b=e.target.closest('.copt');
+  if(b){const r=radios[b.dataset.k];r.checked=true;r.dispatchEvent(new Event('change',{bubbles:true}));field.innerHTML=face(r)+'<b>›</b>';close2()}
+  else if(e.target===o||e.target.closest('[data-x]'))close2()});
+ document.body.append(o);fit();vv?.addEventListener('resize',fit)}
+const enhance=()=>{if(root.style.display==='none')document.getElementById('cpick')?.remove();
+ root.querySelectorAll('.fchips:not(.fsw):not([data-cp])').forEach(box=>{if(!box.querySelector('input[name="c"]'))return;box.dataset.cp=1;box.style.display='none';
+  if(box.nextElementSibling?.matches('[data-a="allc"]'))box.nextElementSibling.style.display='none';
+  const f=document.createElement('button');f.type='button';f.className='cfield';f.setAttribute('aria-haspopup','dialog');f.innerHTML=face(box.querySelector('input:checked'))+'<b>›</b>';
+  f.onclick=e=>{e.stopPropagation();document.activeElement?.blur();open(box,f)};box.before(f)})};
+new MutationObserver(enhance).observe(root,{childList:true,subtree:true,attributes:true,attributeFilter:['style']})}
+
 function watch(){const u=app.style.display!=='none'&&typeof auth!=='undefined'&&auth&&auth.currentUser?auth.currentUser.uid:null;
  if(u===uid)return;uid=null;mode='fin';tab='home';close();$('#finDrawer').style.display='none';if(u)load(u);show()}
 new MutationObserver(watch).observe(app,{attributes:true,attributeFilter:['style','class']});watch();
@@ -5307,33 +5387,8 @@ new MutationObserver(()=>{const now=d.style.display==='block';if(now===open)retu
 <style>/* Ícone selecionado centralizado na pílula */
 #finNav .nb span,#finNav .nb.on span,#app .nav-item .nav-icon-wrap,#app .nav-item.active .nav-icon-wrap{display:grid!important;place-items:center;place-content:center;width:56px!important;height:32px!important;padding:0!important;margin-left:auto;margin-right:auto;border-radius:99px}
 #finNav .nb span svg,#app .nav-item .nav-icon-wrap svg{display:block;margin:0}</style>
-<script>
-// Ícones dos itens do menu que estavam sem símbolo.
-for(const[v,d]of[['health','M3 12h4l3-8 4 16 3-8h4'],['bkp','M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6zM9 12l2 2 4-4']]){
- const b=document.querySelector(`#finDrawer [data-v="${v}"]`);
- if(b&&!b.querySelector('i'))b.insertAdjacentHTML('afterbegin',`<i>${svgi(d)}</i>`)}
-</script>
-<script>
-// Cofrinho como ferramenta própria. Objetivos antigos ficam arquivados nos dados (nada é apagado).
-Object.assign(HEAD,{sobra:['Metas'],an:['Histórico'],cal:['Calendário'],cofre:['Cofrinho'],profile:['Perfil']});
-const archiveGoals=()=>{if(!D.goals?.length)return;D.goalsArchive=[...(D.goalsArchive||[]),...D.goals];D.goals=[];save()};
-const moves=(l=D.tx)=>{let t=0;return l.filter(isCofre).sort((a,b)=>(a.d+(a.h||'')).localeCompare(b.d+(b.h||''))).map(x=>({x,s:t=Math.round((t+(x.t==='out'?x.v:-x.v))*100)/100}))};
-function linkInfo(){const k=D.cofreLink,g=k&&L('mgoals').find(m=>m.id===k.id);if(!g)return'';const p=Math.max(0,Math.min(100,Math.floor(cofreBal()/k.alvo*100)));
- return`<div class="mseal"><span>${esc(g.n)}: ${R(cofreBal())} de ${R(k.alvo)}</span><b>${p}%</b></div><div class="fbar"><i style="width:${p}%;background:var(--brand)"></i></div>`}
-V.cofre=()=>{const m=moves(),t=k=>sum(m.filter(o=>o.x.t===k).map(o=>o.x)),max=Math.max(1,...m.map(o=>o.s));
- const chart=m.length>1?`<svg viewBox="0 0 300 80" width="100%" role="img" aria-label="Evolução do saldo"><polyline fill="none" stroke="var(--brand)" stroke-width="3" stroke-linejoin="round" points="${m.map((o,i)=>(4+i*292/(m.length-1))+','+(76-Math.max(0,o.s)/max*72)).join(' ')}"/></svg>`:'<p class="slock">A evolução aparece a partir de 2 movimentações.</p>';
- return`<div class="fhero hh" style="text-align:center"><small>Saldo guardado</small><div class="sbig">${R(cofreBal())}</div></div><div class="sacts"><button class="fall" data-a="cofre" data-v="out">Adicionar</button><button class="fall" data-a="cofre" data-v="in">Retirar</button></div>`
- +card('Resumo',line2('Depósitos',R(t('out')))+line2('Retiradas',R(t('in')))+line2('Movimentações',m.length))+card('Evolução do saldo',chart)
- +card('Meta vinculada',linkInfo()+(L('mgoals').length?`<button class="fall" data-co="link">${D.cofreLink?'Alterar vínculo':'Vincular a uma meta'}</button>`:'<p class="slock">Crie uma meta com nome em Metas para vincular.</p>'))
- +card('Histórico',m.length?m.slice().reverse().map(o=>`<div class="fr" data-co="edit" data-i="${o.x.id}"><span>${esc(o.x.desc||'Cofrinho')}<small>${o.x.t==='out'?'Depósito':'Retirada'} · ${br(o.x.d)}</small></span><b style="text-align:right;color:var(${o.x.t==='out'?'--profit':'--withdraw'})">${o.x.t==='out'?'+':'−'} ${R(o.x.v)}<small>saldo ${R(o.s)}</small></b></div>`).join(''):'<p class="slock">Nenhuma movimentação ainda.</p>')};
-const valid=l=>{if(moves(l).every(o=>o.s>=-0.005))return true;alert('Essa mudança deixaria o cofrinho negativo.');return false};
-document.addEventListener('click',e=>{const el=e.target.closest('[data-co]');if(!el)return;const{co,i}=el.dataset;
- if(co==='link'){const k=D.cofreLink;sheet('Vincular meta',S('Meta','id',[['','Nenhuma'],...L('mgoals').map(g=>[g.id,g.n])],k?.id||'')+F('Valor total a juntar','alvo',k?.alvo||'','number'),f=>{if(!f.id){delete D.cofreLink}else{if(!(+f.alvo>0)){alert('Informe o valor total.');return false}D.cofreLink={id:f.id,alvo:+f.alvo}}save()});return}
- const x=D.tx.find(t=>t.id===i);if(!x)return;
- if(co==='del'){if(!confirm('Excluir esta movimentação? O saldo disponível será recalculado.'))return;const l=D.tx.filter(t=>t!==x);if(!valid(l))return;D.tx=l;close();save();return}
- sheet('Editar movimentação',F('Descrição','n',x.desc||'','text','required')+F('Valor','v',x.v,'number','required')+F('Data','d',x.d,'date','required'),f=>{const n={...x,desc:f.n,v:Math.round(+f.v*100)/100,d:f.d};if(!(n.v>0))return false;const l=D.tx.map(t=>t===x?n:t);if(!valid(l)||!confirm('Salvar a alteração?'))return false;D.tx=l;save()},`<button type="button" class="fb" data-co="del" data-i="${x.id}">Excluir</button>`)});
-document.querySelector('#finDrawer [data-v="plans"]').insertAdjacentHTML('afterend',`<button class="fb" data-a="tab" data-v="cofre"><i>${svgi('M4 8h16v11H4zM8 8V5h8v3M12 12v3')}</i><span>Cofrinho</span><em>›</em></button>`);
-</script>
+
+
 <style>.cfield{display:flex;align-items:center;gap:12px;width:100%;min-height:54px;padding:8px 14px;border-radius:14px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font:700 15px 'Manrope',sans-serif;text-align:left}
 .cfield span,.copt span{flex:1;min-width:0;overflow-wrap:anywhere}
 .cfield i,.copt i{display:grid;place-items:center;width:34px;height:34px;flex:none;border-radius:11px;font-style:normal;font-weight:800;color:var(--c);background:color-mix(in srgb,var(--c) 18%,transparent)}
@@ -5349,58 +5404,7 @@ document.querySelector('#finDrawer [data-v="plans"]').insertAdjacentHTML('aftere
 #cpick.out{opacity:0;pointer-events:none;transition:opacity .22s}#cpick.out>div{transform:translateY(40px);transition:transform .22s}
 @keyframes cpf{from{opacity:0}}@keyframes cpu{from{transform:translateY(60px) scale(.98);opacity:0}}
 @media(prefers-reduced-motion:reduce){#cpick,#cpick>div{animation:none!important;transition:none!important}}</style>
-<script>
-// Seletor compacto de categoria: os botões originais continuam no formulário (ocultos), então o salvamento não muda.
-{const root=document.getElementById('finSheet');
-const info=r=>({n:r.parentElement.querySelector('span').textContent,c:r.parentElement.style.getPropertyValue('--c')});
-const face=r=>{const{n,c}=r?info(r):{n:'Escolher categoria',c:'var(--brand)'};return`<i style="--c:${c}">${esc(n[0].toUpperCase())}</i><span>${esc(n)}</span>`};
-function open(box,field){const radios=[...box.querySelectorAll('input[name="c"]')],o=document.createElement('div');o.id='cpick';
- o.innerHTML='<div role="dialog" aria-modal="true" aria-label="Selecionar categoria"><header><h3>Selecionar categoria</h3><button type="button" data-x aria-label="Fechar">✕</button></header><input type="search" placeholder="Pesquisar" aria-label="Pesquisar categoria"><div class="clist">'
-  +radios.map((r,k)=>`<button type="button" class="copt" data-k="${k}" aria-pressed="${r.checked}">${face(r)}${r.checked?'<b>✓</b>':''}</button>`).join('')+'<p hidden>Nenhuma categoria encontrada.</p></div></div>';
- const vv=window.visualViewport,fit=()=>{if(vv){o.style.height=vv.height+'px';o.style.top=vv.offsetTop+'px'}};
- const close2=()=>{vv?.removeEventListener('resize',fit);o.classList.add('out');setTimeout(()=>o.remove(),230);field.focus({preventScroll:true})};
- const norm=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
- o.addEventListener('input',e=>{e.stopPropagation();const q=norm(e.target.value);let n=0;o.querySelectorAll('.copt').forEach(b=>{const ok=norm(b.querySelector('span').textContent).includes(q);b.style.display=ok?'':'none';n+=ok});o.querySelector('p').hidden=n>0});
- o.addEventListener('click',e=>{e.stopPropagation();const b=e.target.closest('.copt');
-  if(b){const r=radios[b.dataset.k];r.checked=true;r.dispatchEvent(new Event('change',{bubbles:true}));field.innerHTML=face(r)+'<b>›</b>';close2()}
-  else if(e.target===o||e.target.closest('[data-x]'))close2()});
- document.body.append(o);fit();vv?.addEventListener('resize',fit)}
-const enhance=()=>{if(root.style.display==='none')document.getElementById('cpick')?.remove();
- root.querySelectorAll('.fchips:not(.fsw):not([data-cp])').forEach(box=>{if(!box.querySelector('input[name="c"]'))return;box.dataset.cp=1;box.style.display='none';
-  if(box.nextElementSibling?.matches('[data-a="allc"]'))box.nextElementSibling.style.display='none';
-  const f=document.createElement('button');f.type='button';f.className='cfield';f.setAttribute('aria-haspopup','dialog');f.innerHTML=face(box.querySelector('input:checked'))+'<b>›</b>';
-  f.onclick=e=>{e.stopPropagation();document.activeElement?.blur();open(box,f)};box.before(f)})};
-new MutationObserver(enhance).observe(root,{childList:true,subtree:true,attributes:true,attributeFilter:['style']})}
-</script>
-<script>
-// Motor central de renda: todas as ferramentas usam planInc / expected, que vêm daqui.
-const nowM=()=>today().slice(0,7),noInc=c=>(D.incomeFlag?.[c.id]??!/transfer|reembols|estorn|empr[eé]stimo|resgat|cofrinho/i.test(c.n));
-const isIncome=x=>x.t==='in'&&!isCofre(x)&&!x.loan&&!isJur(x)&&noInc(D.cats.find(c=>c.id===x.c)||{n:''});
-const realized=m=>baseInc(m),refInc=()=>D.ref?.v||D.pay||0;
-const avg3=()=>{const l=[1,2,3].map(k=>realized(addM(nowM(),-k)));return l.every(v=>v>0)?Math.round(l.reduce((a,b)=>a+b)/3*100)/100:0};
-const predicted=m=>D.pred?.[m]||avg3()||refInc()||lastPay();
-const rawSave=m=>L('mgoals').length?saveRaw(m):planInc(m)*(D.target??30)/100,sigSave=()=>JSON.stringify([D.target,L('mgoals')]);
-// Guarda o valor confirmado do mês atual; meses encerrados não são regravados.
-function confirmSave(force){const m=nowM(),v=Math.round(rawSave(m)*100)/100;if(!(planInc(m)>0))return;D.conf||={};D.sig||={};
- if(force||D.conf[m]==null||D.sig[m]!==sigSave()){D.conf[m]=v;D.sig[m]=sigSave();save()}}
-const sobraBase=V.sobra;V.sobra=()=>{confirmSave();const m=nowM(),inc=planInc(m),a=D.conf?.[m],b=rawSave(m);
- const pct=L('mgoals').filter(g=>g.kind==='pct').map(g=>`<div class="fr"><span>${esc(g.n)}<small>${g.val}% da renda prevista (${R(inc)})</small></span><b>${R(inc*g.val/100)}</b></div>`).join('');
- return(a!=null&&Math.abs(a-b)>=0.01?card('A previsão de renda mudou',line2('Valor confirmado',R(a))+line2('Novo valor',R(b))+'<button class="fall" data-in="upd">Atualizar planejamento</button>'):'')+sobraBase()+(pct?card('Contribuição mensal',pct):'')};
-const calBase=V.cal;if(calBase)V.cal=()=>calBase()+card('Projeção',[1,2,3].map(k=>{const m=addM(nowM(),k),i=planInc(m),f=fixedOf(m),g=rawSave(m);return`<div class="fr"><span>${mlab(m)}<small>Renda prevista ${R(i)}<br>Contas e parcelas ${R(f)}<br>Metas ${R(g)}</small></span><b style="color:var(${i-f-g<0?'--withdraw':'--profit'})">${R(i-f-g)}</b></div>`}).join(''));
-const profBase=V.profile;setTimeout(()=>{const p=V.profile;V.profile=()=>p().replace('<div class="fhero fprof">',card('Minha renda',prow('inc','Renda mensal',refInc()?R(refInc()):'Não configurada',IC.d))+'<div class="fhero fprof">')});
-panels.inc=()=>{const m=nowM(),cats=D.cats.filter(c=>c.t==='in'&&!/^cofre/.test(c.id));
- sheet('Minha renda',F('Renda mensal de referência','ref',refInc()||'','number')+(D.ref?.at?`<small>Atualizada em ${new Date(D.ref.at).toLocaleDateString('pt-BR')}</small>`:'')
- +line2('Prevista neste mês',R(planInc(m)))+line2('Realizada neste mês',R(realized(m)))+line2('Média dos 3 últimos meses',avg3()?R(avg3()):'Sem histórico')
- +F('Mês para ajustar a previsão','m',m,'month')+F('Previsão desse mês (vazio = automática)','pv',D.pred?.[m]||'','number')
- +'<label>Categorias que contam como renda</label>'+cats.map(c=>`<label style="display:flex;gap:10px;align-items:center;min-height:36px"><input type="checkbox" name="k_${esc(c.id)}" ${noInc(c)?'checked':''} style="width:20px;height:20px">${esc(c.n)}</label>`).join(''),
- ()=>{const q=s=>document.querySelector('#finSheet [name="'+s+'"]'),v=+q('ref').value;if(v>0&&v!==D.ref?.v){D.ref={v,at:new Date().toISOString()}}
-  const mm=q('m').value,pv=+q('pv').value;if(mm>=nowM()){D.pred||={};if(pv>0)D.pred[mm]=pv;else delete D.pred[mm]}
-  D.incomeFlag||={};cats.forEach(c=>D.incomeFlag[c.id]=q('k_'+c.id).checked);save()})};
-document.addEventListener('click',e=>{if(e.target.closest('[data-in="upd"]')){confirmSave(true);render()}});
-// Prévia da meta em porcentagem.
-document.getElementById('finSheet').addEventListener('input',e=>{const s=e.currentTarget,k=s.querySelector('[name="kind"]'),v=s.querySelector('[name="val"]');if(!k||!v)return;
- let p=s.querySelector('.ipre');if(!p){p=document.createElement('p');p.className='mseal ipre';v.after(p)}
- const i=planInc(nowM());p.hidden=k.value!=='pct'||!(+v.value>0);p.textContent=`Renda prevista ${R(i)} · ${+v.value}% = ${R(i*v.value/100)}`});
-</script>
+
+
 </body>
 </html>
