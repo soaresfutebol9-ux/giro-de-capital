@@ -1403,7 +1403,7 @@ function drawCharts(){
   const make = (id, type, labels, datasets, extra = {}) => {
     const value = { ticks: { color: ink, callback: v => valueHidden ? '••' : v.toLocaleString('pt-BR') }, grid: { color: '#8883' } };
     const label = { ticks: { color: ink, maxTicksLimit: 8 }, grid: { display: false } };
-    chartInstances[id] = new Chart(document.getElementById(id), { type, data: { labels, datasets }, options: { responsive: true, maintainAspectRatio: false, animation: { duration: 350 },
+    chartInstances[id] = new Chart(document.getElementById(id), { type, data: { labels, datasets }, options: { responsive: true, maintainAspectRatio: false, animation: document.documentElement.classList.contains('noanim') || matchMedia('(prefers-reduced-motion:reduce)').matches ? false : { duration: 240 },
       plugins: { legend: { display: datasets.length > 1, labels: { color: ink } }, tooltip: { enabled: !valueHidden } },
       scales: extra.indexAxis === 'y' ? { x: value, y: { ticks: { color: ink }, grid: { display: false } } } : { x: label, y: value }, ...extra } });
   };
@@ -1432,8 +1432,8 @@ function giroClick(e){
   const d = el.dataset;
   if (d.info) openMiniInfo(d.info);
   else if ('eye' in d) toggleValueVisibility();
-  else if (d.period){ giroPeriod = d.period; renderAll(); }
-  else if (d.go){ giroView = d.go; renderAll(); window.scrollTo(0, 0); }
+  else if (d.period){ giroPeriod = d.period; renderAll(); window.moEnter?.([...document.querySelectorAll('#giroMain .ftabs ~ *')]); }
+  else if (d.go){ giroView = d.go; renderAll(); window.scrollTo(0, 0); window.moEnter?.([...document.getElementById('giroMain').children]); }
   else openEdit(d.edit);
 }
 function openAdd(){ window.giroSheet(); }
@@ -1446,6 +1446,7 @@ function setTab(tab){
   document.querySelectorAll('.nav-item').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
   renderAll();
   window.scrollTo(0, 0);
+  window.moEnter?.([...document.getElementById('giroMain').children]);
 }
 
 function initApp(){
@@ -4259,7 +4260,7 @@ html[data-theme="dark"] body #app #heroLucro{color:var(--ink)!important}
 (()=>{const app=document.getElementById('app');
  const ver=()=>{const f=document.getElementById('fin');document.body.classList.toggle('giro',getComputedStyle(app).display!=='none'&&(!f||getComputedStyle(f).display==='none'))};
  setTimeout(()=>{const f=document.getElementById('fin');if(f)new MutationObserver(ver).observe(f,{attributes:true,attributeFilter:['style']});ver()},100);
- document.addEventListener('click',e=>{if(e.target.closest('#finDrawer [data-v="giro"]')){giroView='home';renderAll()}});
+ document.addEventListener('click',e=>{if(e.target.closest('#finDrawer [data-v="giro"]')){giroView='home';renderAll();window.moEnter?.([...document.getElementById('giroMain').children])}});
  new MutationObserver(ver).observe(app,{attributes:true,attributeFilter:['style','class']});ver();
  document.addEventListener('click',e=>{const b=document.body.classList.contains('giro')&&e.target.closest('#finNav [data-a]');if(!b)return;
   const novo=b.dataset.a==='tx';
@@ -4267,6 +4268,69 @@ html[data-theme="dark"] body #app #heroLucro{color:var(--ink)!important}
   document.querySelector('#finDrawer [data-v="fin"]')?.click()},true);
 })();
 
+</script>
+<style id="motion">
+/* ===== Movimento: padrão único do app ===== */
+:root{--mo-fast:150ms;--mo-med:240ms;--mo-modal:280ms;--mo-screen:220ms;--mo-ease:cubic-bezier(.22,1,.36,1);--mo-exit:cubic-bezier(.4,0,.2,1);--mo-shift:10px;--mo-press:.97}
+@keyframes mo-in{from{opacity:0;translate:0 var(--mo-shift)}}
+@keyframes mo-out{to{opacity:0;translate:0 var(--mo-shift)}}
+@keyframes mo-fade-out{to{opacity:0}}
+/* telas e cards do Finanças */
+#fin .w.fin-in>*{animation:mo-in var(--mo-screen) var(--mo-ease) backwards}
+#fin .w.fin-in>:nth-child(3){animation-delay:30ms}#fin .w.fin-in>:nth-child(n+4){animation-delay:60ms}
+/* janelas e folhas */
+#finSheet>div{animation:mo-in var(--mo-modal) var(--mo-ease)!important}
+#finSheet{animation:appIn var(--mo-fast) ease}
+#finSheet.closing{display:block!important;pointer-events:none;animation:mo-fade-out var(--mo-med) var(--mo-exit) forwards}
+#finSheet.closing *{pointer-events:none!important}
+#finSheet.closing>div{animation:mo-out var(--mo-med) var(--mo-exit) forwards!important}
+.overlay .sheet{transition:transform var(--mo-modal) var(--mo-ease),opacity var(--mo-med) ease}
+.overlay,.confirm-overlay{transition:opacity var(--mo-med) ease,visibility var(--mo-med) ease,backdrop-filter var(--mo-med) ease}
+#billAsk,#dayPop{animation:mo-in var(--mo-med) var(--mo-ease)}
+body>[role=status]{animation:mo-in var(--mo-med) var(--mo-ease)}
+.mo-leaving{pointer-events:none!important;animation:mo-out var(--mo-fast) var(--mo-exit) forwards!important}
+/* expandir e recolher */
+.accordion-body{transition:max-height var(--mo-med) var(--mo-ease),opacity var(--mo-med) ease,transform var(--mo-med) var(--mo-ease)}
+details.mo-run{overflow:hidden}
+.fcredit,.fout,.frep,#finSheet .gprev{animation:mo-in var(--mo-med) var(--mo-ease)}
+#finDrawer .neg,.pk .pkg{transition:opacity var(--mo-med) ease,translate var(--mo-med) var(--mo-ease),display var(--mo-med) allow-discrete}
+#finDrawer .neg[hidden],.pk:not(.open) .pkg{opacity:0;translate:0 -6px}
+@starting-style{#finDrawer .neg:not([hidden]),.pk.open .pkg{opacity:0;translate:0 -6px}}
+/* toques (os botões do Finanças já tinham o efeito; só acerto o tempo) */
+#fin button,#finSheet button{transition-duration:var(--mo-fast)}
+:where(button,summary){transition:scale var(--mo-fast) ease,background-color var(--mo-fast),color var(--mo-fast),border-color var(--mo-fast),opacity var(--mo-fast)}
+:is(button,summary):not(#fin button,#finSheet button,#finNav .nadd):active{scale:var(--mo-press)}
+.fchips span{transition:background-color var(--mo-fast),border-color var(--mo-fast),opacity var(--mo-fast),scale var(--mo-fast)}
+.fchips label:active span{scale:var(--mo-press)}
+/* menos movimento: preferência do sistema ou opção do app */
+@media(prefers-reduced-motion:reduce){*:not([class*=spin]),*::before,*::after{animation-duration:.01ms!important;animation-delay:0s!important;transition-duration:.01ms!important}}
+.noanim *:not([class*=spin]){animation-duration:.01ms!important;animation-delay:0s!important;transition-duration:.01ms!important}
+</style>
+<script>
+(()=>{
+const off=()=>document.documentElement.classList.contains('noanim')||matchMedia('(prefers-reduced-motion:reduce)').matches;
+const ease='cubic-bezier(.22,1,.36,1)';
+// entrada de conteúdo trocado (filtros, abas, telas do Giro); não repete em simples atualização de valor
+const enter=els=>{if(!off())els.forEach(el=>el.animate([{opacity:0,translate:'0 10px'},{opacity:1,translate:'0 0'}],{duration:220,easing:ease}))};
+window.moEnter=enter;
+// folha do Finanças: fecha animada, por qualquer caminho
+{const d=document.getElementById('finSheet');let open=d.style.display==='block',timer;
+ new MutationObserver(()=>{const now=d.style.display==='block';if(now===open)return;open=now;clearTimeout(timer);d.classList.remove('closing');
+  if(now||off())return;d.classList.add('closing');timer=setTimeout(()=>d.classList.remove('closing'),240)}).observe(d,{attributes:true,attributeFilter:['style']})}
+// janelas e avisos removidos pelo código: saem com animação antes de sumir
+new MutationObserver(list=>list.forEach(m=>m.addedNodes.forEach(n=>{if(!n.matches?.('#billAsk,#dayPop,body>[role=status]'))return;
+ n.remove=function(){if(off())return Element.prototype.remove.call(this);this.classList.add('mo-leaving');setTimeout(()=>Element.prototype.remove.call(this),150)}}))).observe(document.body,{childList:true,subtree:true});
+// <details>: altura progressiva ao abrir e ao fechar, inclusive com toques seguidos
+const running=new WeakMap();
+document.addEventListener('click',e=>{const s=e.target.closest('summary'),d=s?.parentElement;if(!d||d.tagName!=='DETAILS'||off()||e.defaultPrevented)return;
+ e.preventDefault();const prev=running.get(d),opening=prev?!prev.opening:!d.open,from=d.offsetHeight;prev?.anim.cancel();
+ d.open=opening;const to=d.offsetHeight;d.open=true;d.classList.add('mo-run');
+ const anim=d.animate({height:[from+'px',to+'px']},{duration:240,easing:ease});running.set(d,{anim,opening});
+ anim.onfinish=()=>{d.open=opening;d.classList.remove('mo-run');running.delete(d)}});
+// trocas dentro da mesma tela
+const content=()=>[...document.querySelectorAll('#fin .w>:not(header):not(.ftabs):not(.sseg):not(.hbar)')];
+document.addEventListener('click',e=>{if(e.target.closest('#fin :is(.ftabs,.fseg,.sseg) [data-a]')&&!document.querySelector('#fin .w.fin-in>[style*=animation]'))enter(content())});
+})();
 </script>
 </body>
 </html>
