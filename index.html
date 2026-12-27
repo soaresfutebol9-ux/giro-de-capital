@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
 <title>Minhas Finanças</title>
 
 <!-- PWA: instalação e ícone na tela inicial -->
@@ -43,7 +43,7 @@
   html[data-theme="dark"] input, html[data-theme="dark"] select{ background:var(--bg); color:var(--ink); }
   *{box-sizing:border-box; font-family:'Manrope',sans-serif; margin:0; padding:0;}
   html, body{
-    touch-action: manipulation;
+    touch-action: pan-x pan-y;
     -webkit-user-select: none;
     -moz-user-select: none;
     user-select: none;
@@ -358,7 +358,7 @@
   .auth-verify-icon{width:64px; height:64px; border-radius:50%; background:var(--brand-soft); color:var(--brand); display:flex; align-items:center; justify-content:center; margin-bottom:18px;}
 </style>
 <style>#fin>.w,#finNav{animation:appIn .2s ease-out both}@keyframes appIn{from{opacity:0}to{opacity:1}}</style>
-<style>#fin .ftabs .fb.on[data-a="type"][data-v="out"],#fin .fseg .fb.on[data-a="cview"][data-v="out"]{background:var(--withdraw)!important;color:#fff!important}#fin .ftabs .fb.on[data-a="type"][data-v="in"],#fin .fseg .fb.on[data-a="cview"][data-v="in"]{background:var(--profit)!important;color:#fff!important}</style>
+<style>:is(#fin,#giroMain) .ftabs .fb.on[data-a="type"][data-v="out"],#fin .fseg .fb.on[data-a="cview"][data-v="out"]{background:var(--withdraw)!important;color:#fff!important}:is(#fin,#giroMain) .ftabs .fb.on[data-a="type"][data-v="in"],#fin .fseg .fb.on[data-a="cview"][data-v="in"]{background:var(--profit)!important;color:#fff!important}</style>
 <style>html #finNav .nb span svg{display:block!important;width:22px!important;height:22px!important;flex:none;visibility:visible!important;opacity:1!important;transform:translateZ(0)}</style>
 <style>#fin .cacts{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0}#fin .cacts .fb{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:52px;margin:0;border-radius:18px;font-size:15px;font-weight:700}#fin .cacts .fb:not(.fp){background:var(--surface);color:var(--ink);border:1px solid var(--line)}#fin .cacts svg{width:20px;height:20px;flex:none}</style>
 </head>
@@ -479,105 +479,7 @@
     </div>
   </div>
 
-  <div class="hero-card">
-    <div class="hero-top">
-      <button class="eye-btn on-dark" id="editCapitalBtn" aria-label="Capital externo"></button>
-      <button class="eye-btn on-dark" id="toggleVisibility" aria-label="Esconder valor"></button>
-    </div>
-    <p class="hero-sub" id="heroSub">Capital acumulado</p>
-    <h1 class="tabular" id="heroLucro">R$ 0,00</h1>
-
-    <div class="hero-minis" id="heroMinis">
-      <div class="hero-mini">
-        <p class="mini-label">Total<button class="mini-info" type="button" data-info="total">!</button></p>
-        <p class="mini-value tabular" id="miniTotalSub">0,0%</p>
-      </div>
-      <div class="hero-mini">
-        <p class="mini-label">6 meses<button class="mini-info" type="button" data-info="six">!</button></p>
-        <p class="mini-value tabular" id="miniSixSub">0,0%</p>
-      </div>
-      <div class="hero-mini">
-        <p class="mini-label">Por venda<button class="mini-info" type="button" data-info="perSale">!</button></p>
-        <p class="mini-value tabular" id="miniAvgValue">0,0%</p>
-      </div>
-    </div>
-  </div>
-
-  <div class="chips">
-    <div class="chip">
-      <div class="icon" style="background:var(--profit-soft);"></div>
-      <div class="label">Lucro do mês</div>
-      <div class="value tabular" id="chipLucroMes">R$ 0,00</div>
-      <div class="delta" id="deltaLucroMes"></div>
-    </div>
-    <div class="chip" id="chipInvestidoCard" style="cursor:pointer;">
-      <div class="icon" style="background:var(--cost-soft);"></div>
-      <div class="label">Investido</div>
-      <div class="value tabular" id="chipInvestido">R$ 0,00</div>
-    </div>
-    <div class="chip">
-      <div class="icon" style="background:var(--alt-soft);"></div>
-      <div class="label">Transações</div>
-      <div class="value tabular" id="chipTransacoes">0</div>
-      <div class="delta" id="deltaTransacoes"></div>
-    </div>
-  </div>
-
-  <!-- OVERVIEW -->
-  <div class="tab-panel active" id="panel-overview">
-    <div id="emptyOverview" class="empty" style="display:none;"></div>
-
-    <div id="overviewCharts" style="display:none; flex-direction:column; gap:14px;">
-      <div class="card">
-        <button type="button" id="evolucaoPeriodBtn" class="profile-action-btn" style="background:transparent; padding:0 4px 4px;">
-          <span class="title" style="margin:0;">Evolução do lucro</span>
-          <span style="display:flex; align-items:center; gap:6px;">
-            <span class="filters-trigger-summary" id="evolucaoPeriodLabel">Geral</span>
-            <span class="chev" id="evolucaoPeriodChev"></span>
-          </span>
-        </button>
-        <div class="chart-box" style="height:170px;">
-          <canvas id="chartEvolucao"></canvas>
-        </div>
-      </div>
-
-      <div class="overlay" id="evolucaoPeriodOverlay">
-        <div class="sheet" onclick="event.stopPropagation()">
-          <div class="sheet-head">
-            <h2 style="text-align:center;">Período do gráfico</h2>
-            <button class="close-btn" id="evolucaoPeriodCloseBtn"></button>
-          </div>
-          <div class="pill-row" id="evolucaoPeriodPills" style="flex-wrap:wrap; overflow:visible; mask-image:none; -webkit-mask-image:none;"></div>
-        </div>
-      </div>
-
-      <div class="card">
-        <p class="title">Investido, vendido e lucro</p>
-        <div style="display:flex;">
-          <div class="chart-box" id="compareAxisBox" style="height:180px; width:38px; flex-shrink:0;">
-            <canvas id="chartCompareAxis"></canvas>
-          </div>
-          <div class="chart-scroll" id="compareScroll" style="flex:1; min-width:0;">
-            <div class="chart-box" id="compareChartBox" style="height:180px;">
-              <canvas id="chartCompare"></canvas>
-            </div>
-          </div>
-        </div>
-        <div class="chart-legend-fixed" id="compareLegend">
-          <span class="legend-item"><span class="legend-dot" style="background:#0FAE72;"></span>Lucro</span>
-          <span class="legend-item"><span class="legend-dot" style="background:#F3A712;"></span>Investido</span>
-          <span class="legend-item"><span class="legend-dot" style="background:#5B4FE0;"></span>Vendido</span>
-        </div>
-      </div>
-
-      <div class="card" id="categoriaCard">
-        <p class="title">Lucro por categoria</p>
-        <div class="chart-box" style="height:200px;">
-          <canvas id="chartCategoria"></canvas>
-        </div>
-      </div>
-    </div>
-  </div>
+  <div id="giroMain"></div>
 
   <div class="bottom-nav">
     <div class="bottom-nav-inner">
@@ -586,213 +488,6 @@
       <button class="nav-item" data-tab="history"><span class="nav-icon-wrap"><span id="navIconHistory"></span></span><span>Histórico</span></button>
     </div>
   </div>
-
-<!-- HISTORY (tela separada) -->
-<div class="history-screen" id="historyScreen">
-  <div class="history-topbar">
-    <button class="history-back" id="historyBack"></button>
-    <h2>Histórico</h2>
-  </div>
-  <div class="history-content">
-    <div class="filters-trigger-row" id="historyActionsRow" style="display:none;">
-      <button class="filters-trigger" id="historyFiltersBtn">
-        <span class="filters-trigger-left">
-          <span id="filtersTriggerIcon" class="filters-trigger-icon"></span>
-          <span>Filtros</span>
-          <span class="filters-trigger-summary" id="filtersSummary">Tudo</span>
-        </span>
-        <span id="filtersTriggerChevron"></span>
-      </button>
-      <button class="filters-trigger" id="historySortBtn">
-        <span class="filters-trigger-left">
-          <span id="sortTriggerIcon" class="filters-trigger-icon"></span>
-          <span>Ordenar</span>
-          <span class="filters-trigger-summary" id="sortSummary">Mais recentes</span>
-        </span>
-        <span id="sortTriggerChevron"></span>
-      </button>
-    </div>
-
-    <div class="overlay" id="filtersOverlay">
-      <div class="sheet" onclick="event.stopPropagation()">
-        <div class="sheet-head">
-          <h2 style="text-align:center;">Filtros</h2>
-          <button class="close-btn" id="filtersCloseBtn"></button>
-        </div>
-        <div class="pill-block" id="historyFilters" style="gap:14px;">
-          <div class="filter-group">
-            <button class="filter-group-head" id="filterAcc_period_toggle">
-              <span class="filter-group-title">
-                <span class="filter-group-icon" id="filterIcon_period"></span>
-                <span class="filter-group-name">Período</span>
-              </span>
-              <span class="filter-group-right">
-                <span class="filters-trigger-summary" id="filterAcc_period_value">Tudo</span>
-                <span class="chev" id="filterAcc_period_chev"></span>
-              </span>
-            </button>
-            <div id="filterAcc_period_body" class="accordion-body">
-              <div class="filter-group-body">
-                <div class="pill-row" id="periodPills" style="flex-wrap:wrap; overflow:visible; mask-image:none; -webkit-mask-image:none;">
-                  <button class="pill" data-amount="0" data-unit="days">Tudo</button>
-                  <button class="pill" data-amount="7" data-unit="days">7 dias</button>
-                  <button class="pill" data-amount="30" data-unit="days">30 dias</button>
-                  <button class="pill" data-amount="3" data-unit="months">3 meses</button>
-                  <button class="pill" data-amount="6" data-unit="months">6 meses</button>
-                  <button class="pill" data-amount="1" data-unit="years">1 ano</button>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div class="filter-group">
-            <button class="filter-group-head" id="filterAcc_category_toggle">
-              <span class="filter-group-title">
-                <span class="filter-group-icon" id="filterIcon_category"></span>
-                <span class="filter-group-name">Categoria</span>
-              </span>
-              <span class="filter-group-right">
-                <span class="filters-trigger-summary" id="filterAcc_category_value">Todas</span>
-                <span class="chev" id="filterAcc_category_chev"></span>
-              </span>
-            </button>
-            <div id="filterAcc_category_body" class="accordion-body">
-              <div class="filter-group-body">
-                <div class="pill-row category-grid" id="categoryPills"></div>
-              </div>
-            </div>
-          </div>
-
-          <div class="filter-group">
-            <button class="filter-group-head" id="filterAcc_origin_toggle">
-              <span class="filter-group-title">
-                <span class="filter-group-icon" id="filterIcon_origin"></span>
-                <span class="filter-group-name">Origem</span>
-              </span>
-              <span class="filter-group-right">
-                <span class="filters-trigger-summary" id="filterAcc_origin_value">Todas</span>
-                <span class="chev" id="filterAcc_origin_chev"></span>
-              </span>
-            </button>
-            <div id="filterAcc_origin_body" class="accordion-body">
-              <div class="filter-group-body">
-                <div class="pill-row" id="originPills" style="flex-wrap:wrap; overflow:visible; mask-image:none; -webkit-mask-image:none;">
-                  <button class="pill" data-origin="all">Todas</button>
-                  <button class="pill" data-origin="existing">Interno</button>
-                  <button class="pill" data-origin="extra">Externo</button>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div class="filter-group">
-            <button class="filter-group-head" id="filterAcc_profit_toggle">
-              <span class="filter-group-title">
-                <span class="filter-group-icon" id="filterIcon_profit"></span>
-                <span class="filter-group-name">Lucro</span>
-              </span>
-              <span class="filter-group-right">
-                <span class="filters-trigger-summary" id="filterAcc_profit_value">Todos</span>
-                <span class="chev" id="filterAcc_profit_chev"></span>
-              </span>
-            </button>
-            <div id="filterAcc_profit_body" class="accordion-body">
-              <div class="filter-group-body">
-                <div class="pill-row" id="profitPills" style="flex-wrap:wrap; overflow:visible; mask-image:none; -webkit-mask-image:none;">
-                  <button class="pill" data-min="-Infinity" data-max="Infinity">Todos</button>
-                  <button class="pill" data-min="-Infinity" data-max="0">Prejuízo</button>
-                  <button class="pill" data-min="0" data-max="10">0% a 10%</button>
-                  <button class="pill" data-min="10" data-max="25">10% a 25%</button>
-                  <button class="pill" data-min="25" data-max="50">25% a 50%</button>
-                  <button class="pill" data-min="50" data-max="100">50% a 100%</button>
-                  <button class="pill" data-min="100" data-max="Infinity">Acima de 100%</button>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div class="filter-group">
-            <button class="filter-group-head" id="filterAcc_price_toggle">
-              <span class="filter-group-title">
-                <span class="filter-group-icon" id="filterIcon_price"></span>
-                <span class="filter-group-name">Valor investido</span>
-              </span>
-              <span class="filter-group-right">
-                <span class="filters-trigger-summary" id="filterAcc_price_value">Todos</span>
-                <span class="chev" id="filterAcc_price_chev"></span>
-              </span>
-            </button>
-            <div id="filterAcc_price_body" class="accordion-body">
-              <div class="filter-group-body">
-                <div class="price-range-values" style="margin-bottom:2px;">
-                  <div class="input-wrap price-input-wrap">
-                    <span class="prefix">R$</span>
-                    <input type="number" id="priceMinInput" inputmode="decimal" placeholder="Mín.">
-                  </div>
-                  <span class="price-range-sep">até</span>
-                  <div class="input-wrap price-input-wrap">
-                    <span class="prefix">R$</span>
-                    <input type="number" id="priceMaxInput" inputmode="decimal" placeholder="Máximo">
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-        <button class="btn-primary" id="filtersClearBtn" style="width:100%; justify-content:center; margin-top:18px; background:var(--bg); color:var(--ink); box-shadow:none;">Limpar filtros</button>
-        <button class="btn-primary" id="filtersApplyBtn" style="width:100%; justify-content:center; margin-top:10px;">Aplicar</button>
-      </div>
-    </div>
-
-    <div class="overlay" id="sortOverlay">
-      <div class="sheet" onclick="event.stopPropagation()">
-        <div class="sheet-head">
-          <h2 style="text-align:center;">Ordenar por</h2>
-          <button class="close-btn" id="sortCloseBtn"></button>
-        </div>
-        <div class="sort-option-list" id="sortPills">
-          <button class="sort-option" data-sort="date_desc">
-            <span class="sort-option-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><polyline points="19 12 12 19 5 12"/></svg></span>
-            <span class="sort-option-text">
-              <span class="sort-option-label">Mais recentes</span>
-              <span class="sort-option-hint">Vendas mais novas primeiro</span>
-            </span>
-            <span class="sort-option-check"></span>
-          </button>
-          <button class="sort-option" data-sort="date_asc">
-            <span class="sort-option-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg></span>
-            <span class="sort-option-text">
-              <span class="sort-option-label">Mais antigas</span>
-              <span class="sort-option-hint">Vendas mais antigas primeiro</span>
-            </span>
-            <span class="sort-option-check"></span>
-          </button>
-          <button class="sort-option" data-sort="value_desc">
-            <span class="sort-option-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 6l-9.5 9.5-5-5L1 18"/><path d="M17 6h6v6"/></svg></span>
-            <span class="sort-option-text">
-              <span class="sort-option-label">Maior venda</span>
-              <span class="sort-option-hint">Do maior para o menor valor</span>
-            </span>
-            <span class="sort-option-check"></span>
-          </button>
-          <button class="sort-option" data-sort="value_asc">
-            <span class="sort-option-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 18l-9.5-9.5-5 5L1 6"/><path d="M17 18h6v-6"/></svg></span>
-            <span class="sort-option-text">
-              <span class="sort-option-label">Menor venda</span>
-              <span class="sort-option-hint">Do menor para o maior valor</span>
-            </span>
-            <span class="sort-option-check"></span>
-          </button>
-        </div>
-      </div>
-    </div>
-
-    <p class="history-count" id="historyCount"></p>
-    <div id="emptyHistory" class="empty" style="display:none;"></div>
-    <div id="emptyFilterResult" class="empty" style="display:none;"></div>
-    <div id="historyList"></div>
-  </div>
-</div>
 
 <!-- PERFIL (tela separada) -->
 <div class="history-screen" id="profileScreen">
@@ -901,96 +596,6 @@
   </div>
 </div>
 
-  <div class="overlay" id="overlay">
-    <div class="sheet" onclick="event.stopPropagation()">
-      <div class="sheet-head">
-        <h2 id="sheetTitle" style="text-align:center;">Nova transação</h2>
-        <button class="close-btn" id="closeSheet"></button>
-      </div>
-      <div class="form">
-        <div class="type-toggle" id="typeToggle">
-          <button type="button" class="active" data-type="trade">Venda</button>
-          <button type="button" data-type="withdrawal">Retirada</button>
-        </div>
-
-        <div class="field-slider" id="fieldSlider">
-        <div id="tradeFields" class="field-slide visible">
-          <div class="field">
-            <label>Produto</label>
-            <div class="input-wrap">
-              <span class="input-icon" id="productIcon"></span>
-              <input id="fProduct" placeholder="Ex: Tênis Nike 42" />
-            </div>
-          </div>
-          <div class="field-row">
-            <div class="field">
-              <label>Valor investido</label>
-              <div class="input-wrap">
-                <span class="prefix">R$</span>
-                <input id="fInvestment" inputmode="decimal" placeholder="0,00" />
-              </div>
-            </div>
-            <div class="field">
-              <label>Valor de venda</label>
-              <div class="input-wrap">
-                <span class="prefix">R$</span>
-                <input id="fRevenue" inputmode="decimal" placeholder="0,00" />
-              </div>
-            </div>
-          </div>
-
-          <div class="profit-preview positive" id="profitPreview" style="display:none;">
-            <span>Lucro estimado</span>
-            <span class="val tabular" id="profitPreviewValue">R$ 0,00</span>
-          </div>
-
-          <div class="field">
-            <label>Origem do capital *</label>
-            <div class="capital-toggle" id="capitalSourceToggle">
-              <button type="button" class="capital-toggle-btn" data-source="existing">Capital interno<span class="mini-info-dark" data-source-info="existing">?</span></button>
-              <button type="button" class="capital-toggle-btn" data-source="extra">Capital externo<span class="mini-info-dark" data-source-info="extra">?</span></button>
-            </div>
-            <p class="field-caption" id="capitalSourceLockNote" style="display:none;">Como essa é a sua primeira venda, ainda não existe capital interno acumulado — o valor investido entra automaticamente como capital externo.</p>
-          </div>
-
-          <div class="field">
-            <label>Categoria</label>
-            <div class="category-picker" id="categoryPicker"></div>
-          </div>
-        </div>
-
-        <div id="withdrawalFields" class="field-slide hide-right">
-          <div class="field">
-            <label>Valor da retirada</label>
-            <div class="input-wrap">
-              <span class="prefix">R$</span>
-              <input id="fWithdrawAmount" inputmode="decimal" placeholder="0,00" />
-            </div>
-          </div>
-          <div class="field">
-            <label>Descrição (opcional)</label>
-            <div class="input-wrap">
-              <span class="input-icon" id="withdrawNoteIcon"></span>
-              <input id="fWithdrawNote" placeholder="Ex: Uso pessoal" />
-            </div>
-          </div>
-        </div>
-        </div>
-
-        <div class="field">
-          <label>Data</label>
-          <div class="input-wrap">
-            <span class="input-icon" id="dateIcon"></span>
-            <input id="fDate" type="date" />
-          </div>
-        </div>
-
-        <p class="error-msg" id="formError" style="display:none;"></p>
-        <button class="btn-primary" id="saveBtn"><span id="saveLabel">Salvar</span></button>
-      </div>
-    </div>
-  </div>
-
   <div class="confirm-overlay" id="confirmOverlay">
     <div class="confirm-box" onclick="event.stopPropagation()">
       <p id="confirmMessage">Deseja salvar?</p>
@@ -1001,47 +606,9 @@
     </div>
   </div>
 
-  <div class="confirm-overlay" id="capitalOverlay">
-    <div class="confirm-box" onclick="event.stopPropagation()" style="text-align:left;">
-      <p style="font-size:15px; font-weight:800; margin-bottom:14px; text-align:center;" id="capitalModalTitle">Capital externo</p>
-      <p style="font-size:12px; color:var(--ink-soft); font-weight:600; margin:-6px 0 14px; text-align:center;">Capital colocado no negócio sem ser por meio de venda. O valor entra direto no total investido.</p>
+  
 
-      <div class="field">
-        <label>Valor</label>
-        <div class="input-wrap">
-          <span class="prefix">R$</span>
-          <input id="capitalExtraInput" inputmode="decimal" placeholder="0,00" />
-        </div>
-      </div>
-      <div class="field" style="margin-top:10px;">
-        <label>Data</label>
-        <div class="input-wrap">
-          <span class="input-icon" id="capitalDateIcon"></span>
-          <input id="capitalExtraDate" type="date" />
-        </div>
-      </div>
-      <button class="capital-delete-btn" id="capitalDeleteBtn" type="button">Remover lançamento</button>
-      <div class="confirm-actions" style="margin-top:16px;">
-        <button class="confirm-cancel" id="capitalCancel">Cancelar</button>
-        <button class="confirm-ok" id="capitalSave">Salvar</button>
-      </div>
-    </div>
-  </div>
-
-  <div class="confirm-overlay" id="capitalHistoryOverlay">
-    <div class="confirm-box" onclick="event.stopPropagation()" style="text-align:left; max-width:340px; max-height:78vh; display:flex; flex-direction:column;">
-      <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:2px;">
-        <p style="font-size:15px; font-weight:800;">Capital externo</p>
-        <button class="close-btn" id="capitalHistoryCloseBtn" type="button"></button>
-      </div>
-      <p style="font-size:12px; color:var(--ink-soft); font-weight:600; margin:-2px 0 14px;">Cada valor adicionado, com a data. Toque em um lançamento para editar ou remover.</p>
-      <div id="capitalHistoryList" style="overflow-y:auto; flex:1; margin:0 -4px 4px; padding:0 4px;"></div>
-      <div id="capitalHistoryEmpty" class="empty" style="display:none; padding:20px 0;">
-        <p style="font-size:13px; color:var(--ink-soft); text-align:center;">Nenhum lançamento ainda.</p>
-      </div>
-      <button class="btn-primary" id="capitalHistoryAddBtn" type="button" style="margin-top:4px;">Adicionar valor</button>
-    </div>
-  </div>
+  
 
   <div class="confirm-overlay" id="miniInfoOverlay">
     <div class="confirm-box" onclick="event.stopPropagation()" style="text-align:center;">
@@ -1061,22 +628,7 @@
     </div>
   </div>
 
-  <div class="overlay" id="saleDetailOverlay">
-    <div class="sheet" onclick="event.stopPropagation()">
-      <div class="sheet-head">
-        <h2 style="text-align:center;">Detalhes da venda</h2>
-        <button class="close-btn" id="saleDetailCloseBtn"></button>
-      </div>
-      <div style="display:flex; flex-direction:column; align-items:center; gap:10px; padding:4px 4px 16px;">
-        <div class="history-icon" id="saleDetailIcon" style="width:56px; height:56px; border-radius:16px;"></div>
-        <div style="text-align:center;">
-          <p style="font-size:17px; font-weight:800;" id="saleDetailName"></p>
-          <div style="display:flex; gap:6px; justify-content:center; margin-top:8px; flex-wrap:wrap;" id="saleDetailBadges"></div>
-        </div>
-      </div>
-      <div id="saleDetailRows"></div>
-    </div>
-  </div>
+  
 
 </div>
 
@@ -1213,35 +765,11 @@ let transactions = [];
 let currentTab = 'overview';
 let editingId = null;
 let capitalSource = null;
-function setCapitalSource(source){
-  capitalSource = source;
-  document.querySelectorAll('#capitalSourceToggle .capital-toggle-btn').forEach(b => b.classList.toggle('active', b.dataset.source === source));
-}
-// A primeira venda (quando ainda não existe nenhum capital acumulado) é
-// sempre capital externo: não existe "capital interno" pra escolher nesse
-// caso, então travamos a opção pra evitar erro de cálculo.
-function applyCapitalSourceLock(locked){
-  const internoBtn = document.querySelector('#capitalSourceToggle .capital-toggle-btn[data-source="existing"]');
-  const note = document.getElementById('capitalSourceLockNote');
-  if (internoBtn) internoBtn.disabled = locked;
-  if (note) note.style.display = locked ? 'block' : 'none';
-  if (locked) setCapitalSource('extra');
-}
-function isOldestTradeId(id){
-  const trades = transactions.filter(isTrade);
-  return trades.length > 0 && trades[trades.length - 1].id === id;
-}
+
 // Para transações antigas salvas antes dessa opção existir: a primeira
 // transação (a mais antiga) é tratada como capital extra automaticamente,
 // pra manter o valor total igual ao que já estava sendo exibido.
-function effectiveCapitalSource(t, trades){
-  if (t.capitalSource) return t.capitalSource;
-  const list = trades || transactions.filter(isTrade);
-  const isOldest = list.length && list[list.length - 1].id === t.id;
-  return isOldest ? 'extra' : 'existing';
-}
-let selectedCategory = null;
-const chartInstances = {};
+
 let evolucaoPeriod = 'all';
 
 const VISIBILITY_KEY = 'giroCapitalHideValue';
@@ -1269,11 +797,7 @@ if (!capitalExtraHistory.length && capitalExtra > 0){
 }
 let editingCapitalEntryId = null;
 let capitalHistoryWasOpenBeforeModal = false;
-function recomputeCapitalExtra(){
-  capitalExtra = capitalExtraHistory.reduce((s, e) => s + (Number(e.valor) || 0), 0);
-  localStorage.setItem(CAPITAL_EXTRA_KEY, String(capitalExtra));
-  localStorage.setItem(CAPITAL_EXTRA_HISTORY_KEY, JSON.stringify(capitalExtraHistory));
-}
+
 
 let PROFILE_NAME_KEY = 'giroCapitalProfileName';
 let PROFILE_EMAIL_KEY = 'giroCapitalProfileEmail';
@@ -1285,7 +809,7 @@ const shortDate = (iso) => {
   const d = new Date(iso + 'T00:00:00');
   return d.toLocaleDateString('pt-BR', { day:'2-digit', month:'short' });
 };
-const todayISO = () => new Date().toISOString().slice(0,10);
+const todayISO = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset()*6e4).toISOString().slice(0,10); };
 
 function loadTransactions(){
   try {
@@ -1302,381 +826,48 @@ function saveTransactions(){
 const isTrade = (t) => !t.type || t.type === 'trade';
 const isWithdrawal = (t) => t.type === 'withdrawal';
 
-function computeCapitalFromSales(){
-  const trades = transactions.filter(isTrade);
-  let sum = 0;
-  trades.forEach(t => {
-    if (effectiveCapitalSource(t, trades) === 'extra') sum += t.investment;
-  });
-  return sum;
-}
 
-function computeStats(){
-  const trades = transactions.filter(isTrade);
-  const withdrawals = transactions.filter(isWithdrawal);
-  const totalInvestido = trades.reduce((s,t)=>s+t.investment,0);
-  const totalVendido = trades.reduce((s,t)=>s+t.revenue,0);
-  const totalRetirado = withdrawals.reduce((s,t)=>s+t.amount,0);
-  const lucroBruto = totalVendido - totalInvestido;
-  const totalLucro = lucroBruto - totalRetirado;
-  const roi = totalInvestido > 0 ? (lucroBruto/totalInvestido)*100 : 0;
-  return { totalInvestido, totalVendido, totalRetirado, lucroBruto, totalLucro, roi };
-}
 
-function computeMonthLucro(){
-  const now = new Date();
-  const y = now.getFullYear(), m = now.getMonth();
-  const inMonth = (dateStr) => {
-    const d = new Date(dateStr + 'T00:00:00');
-    return d.getFullYear()===y && d.getMonth()===m;
-  };
-  const monthTx = transactions.filter(t => inMonth(t.date));
-  const trades = monthTx.filter(isTrade);
-  const withdrawals = monthTx.filter(isWithdrawal);
-  const vendido = trades.reduce((s,t)=>s+t.revenue,0);
-  const investido = trades.reduce((s,t)=>s+t.investment,0);
-  const retirado = withdrawals.reduce((s,t)=>s+t.amount,0);
-  return vendido - investido;
-}
 
-function computeMonthDeltas(){
-  const now = new Date();
-  const y = now.getFullYear(), m = now.getMonth();
-  const prevM = m===0 ? 11 : m-1;
-  const prevY = m===0 ? y-1 : y;
-  const inMonth = (dateStr, yy, mm) => {
-    const d = new Date(dateStr + 'T00:00:00');
-    return d.getFullYear()===yy && d.getMonth()===mm;
-  };
-  const ofMonth = (yy,mm) => transactions.filter(t => inMonth(t.date, yy, mm));
-  const atual = ofMonth(y,m);
-  const anterior = ofMonth(prevY, prevM);
-  const atualTrades = atual.filter(isTrade), anteriorTrades = anterior.filter(isTrade);
-  const atualSaques = atual.filter(isWithdrawal), anteriorSaques = anterior.filter(isWithdrawal);
-  const sum = (list,key) => list.reduce((s,t)=>s+t[key],0);
-  const delta = (curr, prev) => {
-    if (!anterior.length) return null;
-    if (prev === 0) return curr === 0 ? 0 : 100;
-    return ((curr-prev)/Math.abs(prev))*100;
-  };
-  const investidoAtual = sum(atualTrades,'investment'), investidoAnterior = sum(anteriorTrades,'investment');
-  const vendidoAtual = sum(atualTrades,'revenue'), vendidoAnterior = sum(anteriorTrades,'revenue');
-  const retiradoAtual = sum(atualSaques,'amount'), retiradoAnterior = sum(anteriorSaques,'amount');
-  return {
-    investido: delta(investidoAtual, investidoAnterior),
-    vendido: delta(vendidoAtual, vendidoAnterior),
-    lucro: delta((vendidoAtual-investidoAtual)-retiradoAtual, (vendidoAnterior-investidoAnterior)-retiradoAnterior),
-    transacoes: delta(atualTrades.length, anteriorTrades.length),
-    retirado: delta(retiradoAtual, retiradoAnterior),
-  };
-}
 
-function giroResumo(){
- const host=document.querySelector('#app .hero-card');if(!host)return;let el=document.getElementById('giroResumo');
- if(!el){el=document.createElement('div');el.id='giroResumo';host.insertAdjacentElement('afterend',el)}
- const trades=transactions.filter(isTrade);if(!transactions.length){el.innerHTML='';return}
- const s=computeStats(),m={},v=x=>valueHidden?'••••':currency(x);
- transactions.forEach(t=>{const k=String(t.date).slice(0,7),o=m[k]||(m[k]={vendas:0,lucro:0,ret:0});if(isTrade(t)){o.vendas+=t.revenue;o.lucro+=t.revenue-t.investment}else if(isWithdrawal(t))o.ret+=t.amount});
- const ks=Object.keys(m).sort(),mes=k=>k.slice(5)+'/'+k.slice(0,4);
- // meses sem venda entram na média
- const primeiro=trades.map(t=>String(t.date).slice(0,7)).sort()[0],h=new Date(),n=primeiro?Math.max(1,(h.getFullYear()-primeiro.slice(0,4))*12+h.getMonth()+1-primeiro.slice(5,7)+1):1;
- const melhor=c=>trades.length?mes(ks.reduce((a,b)=>m[b][c]>m[a][c]?b:a)):'—';
- const linha=(a,b)=>`<div class="gr"><span>${a}</span><b>${b}</b></div>`;
- el.innerHTML=`<section class="gc"><h3>Indicadores</h3>${linha('Lucro acumulado',v(s.lucroBruto))}${linha('Total vendido',v(s.totalVendido))}${linha('Total investido',v(s.totalInvestido))}${linha('Retiradas',v(s.totalRetirado))}${linha('Capital externo',v(capitalExtra))}${linha('Capital disponível',v(s.totalLucro+capitalExtra+computeCapitalFromSales()))}${linha('Vendas registradas',trades.length)}${linha('Média mensal de vendas',v(s.totalVendido/n))}${linha('Média mensal de lucro',v(s.lucroBruto/n))}${linha('Margem média',s.totalVendido?(s.lucroBruto/s.totalVendido*100).toFixed(1).replace('.',',')+'%':'—')}${linha('Melhor mês de vendas',melhor('vendas'))}${linha('Melhor mês de lucro',melhor('lucro'))}</section>
- <section class="gc"><h3>Relatório mensal</h3><div class="gt"><table><tr><th>Mês</th><th>Vendas</th><th>Lucro</th><th>Retiradas</th><th>Var.</th></tr>${ks.map((k,i)=>{const p=i?m[ks[i-1]].lucro:0;return`<tr><td>${mes(k)}</td><td>${v(m[k].vendas)}</td><td>${v(m[k].lucro)}</td><td>${v(m[k].ret)}</td><td>${p>0&&!valueHidden?((m[k].lucro-p)/p*100).toFixed(0)+'%':'—'}</td></tr>`}).reverse().join('')}</table></div></section>`}
 
-function computeCumulative(){
-  const sorted = [...transactions].sort((a,b)=> a.date.localeCompare(b.date) || String(a.id).localeCompare(String(b.id)));
-  let acc = 0;
-  return sorted.map(t => {
-    acc += isWithdrawal(t) ? -t.amount : t.profit;
-    return { date: t.date, label: shortDate(t.date), lucro: Math.round(acc*100)/100 };
-  });
-}
+
+
+
+
 
 /* Filtra a série acumulada por período, mantendo o valor acumulado real
    (não reinicia do zero), só recorta a janela de tempo exibida. */
-function filterCumulativeByPeriod(cumulative, period){
-  if (!cumulative.length || !period || period === 'all') return cumulative;
-  if (period.startsWith('year:')){
-    const year = period.slice(5);
-    return cumulative.filter(d => d.date.slice(0,4) === year);
-  }
-  const now = new Date();
-  const cutoff = new Date(now);
-  if (period === '30d') cutoff.setDate(cutoff.getDate() - 30);
-  else if (period === '6m') cutoff.setMonth(cutoff.getMonth() - 6);
-  else if (period === '1y') cutoff.setFullYear(cutoff.getFullYear() - 1);
-  else return cumulative;
-  const cutoffISO = cutoff.toISOString().slice(0,10);
-  return cumulative.filter(d => d.date >= cutoffISO);
-}
 
-function computeCategoryBreakdown(){
-  const map = {};
-  transactions.filter(isTrade).forEach(t => { const cat = t.category || 'Outros'; map[cat] = (map[cat]||0) + t.profit; });
-  return Object.entries(map).map(([name,lucro])=>({name, lucro: Math.round(lucro*100)/100}))
-    .sort((a,b)=>b.lucro-a.lucro);
-}
 
-function computeRecentCompare(){
-  return transactions.filter(isTrade)
-    .sort((a,b)=> a.date.localeCompare(b.date) || String(a.id).localeCompare(String(b.id)))
-    .slice(-15)
-    .map(t => ({ name: t.product.length>8 ? t.product.slice(0,8)+'…' : t.product, investido: t.investment, vendido: t.revenue, lucro: t.profit }));
-}
+
+
+
 
 /* TOTAL e 6 MESES: lucro bruto de TODAS as vendas (internas + externas) dividido pelo
    capital EXTERNO total que você colocou no negócio (mesmo valor do card "Investido"),
    não pela soma do investido de cada venda — capital interno gira/reinveste várias vezes
    e infla essa soma, então não é uma base de comparação justa aqui. */
-function computeProfitSince(monthsBack){
-  const trades = transactions.filter(isTrade);
-  const capitalExterno = capitalExtra + computeCapitalFromSales();
-  if (monthsBack == null) {
-    const lucro = trades.reduce((s,t)=>s+t.profit,0);
-    return { lucro, roi: capitalExterno>0 ? (lucro/capitalExterno)*100 : 0 };
-  }
-  const cutoff = new Date();
-  cutoff.setHours(0,0,0,0);
-  cutoff.setMonth(cutoff.getMonth() - monthsBack);
-  const cutoffISO = cutoff.toISOString().slice(0,10);
-  const periodTrades = trades.filter(t => t.date >= cutoffISO);
-  const lucro = periodTrades.reduce((s,t)=>s+t.profit,0);
-  return { lucro, roi: capitalExterno>0 ? (lucro/capitalExterno)*100 : 0 };
-}
+
 
 /* Por venda: calcula o percentual de lucro de CADA venda individualmente
    (lucro dessa venda ÷ investimento dessa venda) e depois tira a média
    simples entre esses percentuais. Cada venda pesa igual, não importa o
    tamanho dela. */
-function computeAverageMarginPerSale(){
-  const trades = transactions.filter(isTrade).filter(t => t.investment > 0);
-  if (!trades.length) return { average: 0, count: 0 };
-  const percents = trades.map(t => (t.profit / t.investment) * 100);
-  const average = percents.reduce((s,v)=>s+v,0) / percents.length;
-  return { average, count: trades.length };
-}
+
 
 /* ============ RENDER ============ */
-function renderAll(){
-  setTimeout(giroResumo);
-  const stats = computeStats();
-  const deltas = computeMonthDeltas();
-  const hasData = transactions.length > 0;
 
-  const capitalFromSales = computeCapitalFromSales();
-  const heroTotal = stats.totalLucro + capitalExtra + capitalFromSales;
-  const heroLucroText = currency(heroTotal);
-  document.getElementById('heroLucro').dataset.real = heroLucroText;
-  document.getElementById('heroLucro').textContent = valueHidden ? maskValue(heroLucroText) : heroLucroText;
-  document.getElementById('heroLucro').style.color = heroTotal >= 0 ? '#ffffff' : '#FFD3E0';
-  const lucroLabel = stats.totalRetirado > 0 ? 'Capital disponível' : 'Capital acumulado';
-  document.getElementById('heroSub').textContent = lucroLabel;
-  document.getElementById('heroSub').style.color = stats.totalLucro >= 0 ? 'rgba(255,255,255,0.82)' : '#FFD3E0';
 
-  const monthLucro = computeMonthLucro();
-  document.getElementById('chipLucroMes').textContent = currency(monthLucro);
-  document.getElementById('chipLucroMes').style.color = monthLucro < 0 ? 'var(--withdraw)' : '';
-  document.getElementById('chipTransacoes').textContent = String(transactions.filter(isTrade).length);
 
-  const totalInvestidoExterno = capitalExtra + capitalFromSales;
-  document.getElementById('chipInvestido').textContent = currency(totalInvestidoExterno);
 
-  const pct = (v) => (v>=0?'+':'') + v.toFixed(1) + '%';
-  const miniColor = (v) => v >= 0 ? '#7CFFC4' : '#FFD3E0';
 
-  const total = computeProfitSince(null);
-  document.getElementById('miniTotalSub').textContent = pct(total.roi);
-  document.getElementById('miniTotalSub').style.color = miniColor(total.lucro);
 
-  const six = computeProfitSince(6);
-  document.getElementById('miniSixSub').textContent = pct(six.roi);
-  document.getElementById('miniSixSub').style.color = miniColor(six.lucro);
 
-  const perSale = computeAverageMarginPerSale();
-  document.getElementById('miniAvgValue').textContent = pct(perSale.average);
-  document.getElementById('miniAvgValue').style.color = miniColor(perSale.average);
 
-  renderDelta('deltaLucroMes', deltas.lucro);
-  renderDelta('deltaTransacoes', deltas.transacoes);
 
-  document.getElementById('emptyOverview').style.display = hasData ? 'none' : 'block';
-  document.getElementById('overviewCharts').style.display = hasData ? 'flex' : 'none';
-  document.getElementById('emptyHistory').style.display = hasData ? 'none' : 'block';
-  document.getElementById('historyActionsRow').style.display = hasData ? 'flex' : 'none';
-  document.getElementById('historyCount').style.display = hasData ? 'block' : 'none';
 
-  if (!hasData){
-    document.getElementById('emptyOverview').innerHTML = emptyStateHTML();
-    document.getElementById('emptyHistory').innerHTML = emptyStateHTML();
-    document.querySelectorAll('.empty .btn-primary').forEach(b => b.addEventListener('click', openAdd));
-  } else {
-    renderCharts(stats);
-    renderHistory();
-  }
-}
 
-function renderDelta(id, value){
-  const el = document.getElementById(id);
-  if (value === null || value === undefined){ el.textContent = ''; return; }
-  const positive = value >= 0;
-  el.style.color = positive ? '#0FAE72' : '#EF4E86';
-  el.innerHTML = (positive?'+':'') + value.toFixed(1) + '% <span>vs mês passado</span>';
-}
-
-function emptyStateHTML(){
-  return `
-    <div class="icon-wrap">${ICONS.bag}</div>
-    <h3>Registre sua primeira transação</h3>
-    <button class="btn-primary">${ICONS.plus} Nova venda</button>
-  `;
-}
-
-function destroyChart(key){
-  if (chartInstances[key]) { chartInstances[key].destroy(); delete chartInstances[key]; }
-}
-
-function chartThemeColors(){
-  const cs = getComputedStyle(document.documentElement);
-  return {
-    ink: (cs.getPropertyValue('--ink') || '#181A28').trim(),
-    inkSoft: (cs.getPropertyValue('--ink-soft') || '#6E7180').trim(),
-    line: (cs.getPropertyValue('--line') || '#EBEBF2').trim(),
-  };
-}
-
-function renderCharts(stats, opts){
-  if (typeof Chart === 'undefined') {
-    console.warn('Chart.js não carregou; os gráficos serão ignorados nesta sessão.');
-    return;
-  }
-  const noAnimation = !!(opts && opts.noAnimation);
-  const animationOpt = noAnimation ? false : undefined;
-  const theme = chartThemeColors();
-  const cumulative = filterCumulativeByPeriod(computeCumulative(), evolucaoPeriod);
-  const categoryData = computeCategoryBreakdown();
-  const recentCompare = computeRecentCompare();
-
-  // Evolução do lucro
-  destroyChart('evolucao');
-  chartInstances.evolucao = new Chart(document.getElementById('chartEvolucao'), {
-    type: 'line',
-    data: {
-      labels: cumulative.map(d=>d.label),
-      datasets: [{
-        data: cumulative.map(d=>d.lucro),
-        borderColor: getComputedStyle(document.documentElement).getPropertyValue('--brand').trim(), borderWidth: 2.5, tension: 0.35, fill: true,
-        backgroundColor: (ctx) => {
-          const g = ctx.chart.ctx.createLinearGradient(0,0,0,160);
-          g.addColorStop(0, 'rgba(91,79,224,0.35)'); g.addColorStop(1, 'rgba(91,79,224,0)');
-          return g;
-        },
-        pointRadius: 0,
-      }]
-    },
-    options: {
-      plugins:{ legend:{display:false}, tooltip:{ callbacks:{ label:(c)=>currency(c.parsed.y) } } },
-      scales:{ x:{ grid:{display:false}, ticks:{ font:{size:11}, color:theme.inkSoft } },
-               y:{ grid:{color:theme.line}, ticks:{ font:{size:11}, color:theme.inkSoft, callback:(v)=>'R$ '+v } } },
-      maintainAspectRatio:false,
-      animation: animationOpt,
-    }
-  });
-
-  // Investido vs vendido + lucro (combo) — eixo de valores fixo à esquerda,
-  // igual à legenda: só as barras/linha rolam quando o usuário arrasta.
-  destroyChart('compare');
-  destroyChart('compareAxis');
-  const compareScroll = document.getElementById('compareScroll');
-  const compareBox = document.getElementById('compareChartBox');
-  const visibleWidth = compareScroll.clientWidth || 300;
-  const perItemWidth = 92;
-  const neededWidth = recentCompare.length * perItemWidth;
-  const isScrollable = neededWidth > visibleWidth;
-  compareBox.style.width = isScrollable ? neededWidth + 'px' : '100%';
-
-  // Os dois gráficos usam os mesmos datasets (um deles totalmente transparente)
-  // para que o Chart.js calcule exatamente a mesma escala/altura de plotagem
-  // nos dois canvases, garantindo que os números fiquem alinhados com as barras.
-  const compareDatasets = (transparent) => [
-    { type:'bar', label:'Investido', data: recentCompare.map(d=>d.investido), backgroundColor: transparent?'transparent':'#F3A712', borderRadius:6, order:2 },
-    { type:'bar', label:'Vendido', data: recentCompare.map(d=>d.vendido), backgroundColor: transparent?'transparent':getComputedStyle(document.documentElement).getPropertyValue('--brand').trim(), borderRadius:6, order:2 },
-    { type:'line', label:'Lucro', data: recentCompare.map(d=>d.lucro), borderColor: transparent?'transparent':'#0FAE72', backgroundColor: transparent?'transparent':'#0FAE72',
-      borderWidth:2.5, tension:0.35, pointRadius: transparent?0:4, pointBackgroundColor:'#0FAE72', pointBorderColor:'#fff', pointBorderWidth: transparent?0:1.5,
-      yAxisID:'y1', order:1 },
-  ];
-
-  chartInstances.compareAxis = new Chart(document.getElementById('chartCompareAxis'), {
-    data:{ labels: recentCompare.map(d=>d.name), datasets: compareDatasets(true) },
-    options:{
-      plugins:{ legend:{display:false}, tooltip:{enabled:false} },
-      scales:{
-        x:{ grid:{display:false}, ticks:{font:{size:10.5}, color:'transparent'} },
-        y:{ grid:{display:false}, ticks:{font:{size:11}, color:theme.inkSoft} },
-        y1:{ position:'right', display:false },
-      },
-      maintainAspectRatio:false,
-      animation:false,
-      events:[],
-    }
-  });
-
-  chartInstances.compare = new Chart(document.getElementById('chartCompare'), {
-    data:{ labels: recentCompare.map(d=>d.name), datasets: compareDatasets(false) },
-    options:{
-      plugins:{ legend:{ display:false }, tooltip:{ callbacks:{ label:(c)=>c.dataset.label+': '+currency(c.parsed.y) } } },
-      scales:{
-        x:{ grid:{display:false}, ticks:{font:{size:10.5}, color:theme.inkSoft} },
-        y:{ grid:{color:theme.line}, ticks:{display:false} },
-        y1:{ position:'right', grid:{display:false}, ticks:{font:{size:11}, color:'#0FAE72'} },
-      },
-      maintainAspectRatio:false,
-      animation: animationOpt,
-    }
-  });
-  if (isScrollable) {
-    requestAnimationFrame(() => { compareScroll.scrollLeft = compareScroll.scrollWidth; });
-  }
-
-  // Lucro por categoria
-  destroyChart('categoria');
-  const catCanvas = document.getElementById('chartCategoria');
-  catCanvas.height = Math.max(120, categoryData.length * 38);
-  const maxLucro = Math.max(1, ...categoryData.map(c=>c.lucro));
-  const categoryValueLabels = {
-    id: 'categoryValueLabels',
-    afterDatasetsDraw(chart){
-      const meta = chart.getDatasetMeta(0);
-      const ctx = chart.ctx;
-      ctx.save();
-      ctx.font = '700 11.5px Manrope, sans-serif';
-      ctx.textBaseline = 'middle';
-      ctx.textAlign = 'left';
-      ctx.fillStyle = theme.ink;
-      meta.data.forEach((bar, i) => {
-        ctx.fillText(currency(categoryData[i].lucro), bar.x + 8, bar.y);
-      });
-      ctx.restore();
-    }
-  };
-  chartInstances.categoria = new Chart(catCanvas, {
-    type:'bar',
-    data:{
-      labels: categoryData.map(c=>c.name),
-      datasets:[{ data: categoryData.map(c=>c.lucro), backgroundColor: categoryData.map(c=>categoryColor(c.name)), borderRadius:6 }]
-    },
-    options:{
-      indexAxis:'y',
-      layout:{ padding:{ right: 46 } },
-      plugins:{ legend:{display:false}, tooltip:{ callbacks:{ label:(c)=>currency(c.parsed.x) } } },
-      scales:{ x:{ display:false, max: maxLucro * 1.25 }, y:{ grid:{display:false}, ticks:{font:{size:11.5, weight:600}, color:theme.ink} } },
-      maintainAspectRatio:false,
-      animation: animationOpt,
-    },
-    plugins:[categoryValueLabels]
-  });
-}
 
 /* ============ FILTRO E ORDENAÇÃO DO HISTÓRICO (pills) ============ */
 let periodFilter = { amount: 0, unit: 'days' };
@@ -1691,285 +882,28 @@ let sortTouched = false;
 const PERIOD_LABELS = { '0_days': 'Tudo', '7_days': '7 dias', '30_days': '30 dias', '3_months': '3 meses', '6_months': '6 meses', '1_years': '1 ano' };
 const SORT_LABELS = { date_desc: 'Mais recentes', date_asc: 'Mais antigas', value_desc: 'Maior venda', value_asc: 'Menor venda' };
 
-function profitPillLabel(f){
-  if (f.min === -Infinity && f.max === 0) return 'Prejuízo';
-  if (f.min === 100 && f.max === Infinity) return 'Acima de 100%';
-  if (f.min === -Infinity) return 'Até ' + f.max + '%';
-  if (f.max === Infinity) return 'Acima de ' + f.min + '%';
-  return f.min + '% a ' + f.max + '%';
-}
 
-function priceRangeLabel(f){
-  if (f.min !== null && f.max !== null) return currency(f.min) + ' – ' + currency(f.max);
-  if (f.min !== null) return 'A partir de ' + currency(f.min);
-  return 'Até ' + currency(f.max);
-}
 
-function updateFiltersSummary(){
-  const summaryEl = document.getElementById('filtersSummary');
-  if (!summaryEl) return;
-  const parts = [];
-  const periodKey = periodFilter.amount + '_' + periodFilter.unit;
-  const periodLabel = PERIOD_LABELS[periodKey] || 'Período';
-  const categoryLabel = categoryFilter === 'all' ? 'Todas' : (categoryFilter === '__withdrawal__' ? 'Retiradas' : categoryFilter);
-  const originLabel = originFilter === 'all' ? 'Todas' : (originFilter === 'existing' ? 'Interno' : 'Externo');
-  const sortLabel = SORT_LABELS[sortMode] || 'Recentes';
-  const profitActive = profitFilter.min !== -Infinity || profitFilter.max !== Infinity;
-  const profitLabel = profitActive ? profitPillLabel(profitFilter) : 'Todos';
-  const priceActive = priceFilter.min !== null || priceFilter.max !== null;
-  const priceLabel = priceActive ? priceRangeLabel(priceFilter) : 'Todos';
 
-  document.getElementById('filterAcc_period_value').textContent = periodLabel;
-  document.getElementById('filterAcc_category_value').textContent = categoryLabel;
-  document.getElementById('filterAcc_origin_value').textContent = originLabel;
-  document.getElementById('filterAcc_profit_value').textContent = profitLabel;
-  document.getElementById('filterAcc_price_value').textContent = priceLabel;
 
-  if (periodFilter.amount !== 0) parts.push(periodLabel);
-  if (categoryFilter !== 'all') parts.push(categoryLabel);
-  if (originFilter !== 'all') parts.push(originLabel);
-  if (profitActive) parts.push(profitLabel);
-  if (priceActive) parts.push(priceLabel);
-  if (filtersTouched) {
-    summaryEl.style.display = '';
-    summaryEl.textContent = parts.length ? (parts.length === 1 ? parts[0] : parts.length + ' filtros') : 'Tudo';
-  } else {
-    summaryEl.style.display = 'none';
-    summaryEl.textContent = '';
-  }
 
-  const sortSummaryEl = document.getElementById('sortSummary');
-  if (sortSummaryEl) {
-    if (sortTouched) {
-      sortSummaryEl.style.display = '';
-      sortSummaryEl.textContent = sortLabel;
-    } else {
-      sortSummaryEl.style.display = 'none';
-      sortSummaryEl.textContent = '';
-    }
-  }
-}
 
-function toggleFilterAccordion(key){
-  const keys = ['period','category','origin','profit','price'];
-  const body = document.getElementById('filterAcc_' + key + '_body');
-  const chevron = document.getElementById('filterAcc_' + key + '_chev');
-  const isOpen = body.classList.contains('open');
 
-  keys.forEach(k => {
-    if (k === key) return;
-    const b = document.getElementById('filterAcc_' + k + '_body');
-    const c = document.getElementById('filterAcc_' + k + '_chev');
-    if (b.classList.contains('open')){
-      b.style.maxHeight = b.scrollHeight + 'px';
-      requestAnimationFrame(() => {
-        b.style.maxHeight = '0px';
-        b.classList.remove('open');
-      });
-      c.classList.remove('open');
-    }
-  });
-
-  if (isOpen){
-    body.style.maxHeight = body.scrollHeight + 'px';
-    requestAnimationFrame(() => {
-      body.style.maxHeight = '0px';
-      body.classList.remove('open');
-    });
-  } else {
-    body.classList.add('open');
-    body.style.maxHeight = body.scrollHeight + 'px';
-    body.addEventListener('transitionend', function onEnd(e){
-      if (e.propertyName === 'max-height'){
-        if (body.classList.contains('open')) body.style.maxHeight = 'none';
-        body.removeEventListener('transitionend', onEnd);
-      }
-    });
-  }
-  chevron.classList.toggle('open', !isOpen);
-}
 
 /* Maior valor investido já registrado, usado como dica no campo "até" do filtro de valor */
-function getMaxInvestment(){
-  const trades = transactions.filter(isTrade);
-  if (!trades.length) return 0;
-  return Math.max(...trades.map(t => t.investment || 0));
-}
 
-function setupPriceInputs(){
-  document.getElementById('priceMinInput').value = priceFilter.min !== null ? priceFilter.min : '';
-  document.getElementById('priceMaxInput').value = priceFilter.max !== null ? priceFilter.max : '';
-  const maxKnown = getMaxInvestment();
-  document.getElementById('priceMaxInput').placeholder = maxKnown > 0
-    ? maxKnown.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-    : 'Máximo';
-}
 
-function applyPriceFilterFromInputs(){
-  const minInput = document.getElementById('priceMinInput');
-  const maxInput = document.getElementById('priceMaxInput');
-  let minVal = minInput.value === '' ? null : Math.max(0, Number(minInput.value));
-  let maxVal = maxInput.value === '' ? null : Math.max(0, Number(maxInput.value));
-  if (minVal !== null && maxVal !== null && minVal > maxVal){
-    const tmp = minVal; minVal = maxVal; maxVal = tmp;
-  }
-  priceFilter.min = minVal;
-  priceFilter.max = maxVal;
-  minInput.value = minVal !== null ? minVal : '';
-  maxInput.value = maxVal !== null ? maxVal : '';
-  filtersTouched = true;
-  updateFiltersSummary();
-  if (transactions.length) renderHistory();
-}
 
-function populateCategoryPills(){
-  const row = document.getElementById('categoryPills');
-  const catButtons = CATEGORIES.map(c => `<button class="pill" data-cat="${escapeHtml(c.name)}">${escapeHtml(c.name)}</button>`).join('');
-  row.innerHTML = `<button class="pill" data-cat="all">Todas</button>${catButtons}<button class="pill" data-cat="__withdrawal__">Retiradas</button>`;
-  row.querySelectorAll('.pill').forEach(btn => {
-    btn.addEventListener('click', () => {
-      categoryFilter = btn.dataset.cat;
-      filtersTouched = true;
-      row.querySelectorAll('.pill').forEach(b => {
-        b.classList.toggle('active', b === btn);
-        b.classList.toggle('pill-withdraw', b === btn && b.dataset.cat === '__withdrawal__');
-      });
-      updateFiltersSummary();
-      if (transactions.length) renderHistory();
-    });
-  });
-}
 
-function getEntryValue(t){
-  return isWithdrawal(t) ? t.amount : t.revenue;
-}
 
-function getFilteredSortedHistory(){
-  let list = [...transactions];
 
-  if (periodFilter.amount > 0){
-    const { amount, unit } = periodFilter;
-    const cutoff = new Date();
-    cutoff.setHours(0,0,0,0);
-    if (unit === 'days') cutoff.setDate(cutoff.getDate() - amount);
-    else if (unit === 'weeks') cutoff.setDate(cutoff.getDate() - amount*7);
-    else if (unit === 'months') cutoff.setMonth(cutoff.getMonth() - amount);
-    else if (unit === 'years') cutoff.setFullYear(cutoff.getFullYear() - amount);
-    const cutoffISO = cutoff.toISOString().slice(0,10);
-    list = list.filter(t => t.date >= cutoffISO);
-  }
 
-  if (categoryFilter === '__withdrawal__'){
-    list = list.filter(isWithdrawal);
-  } else if (categoryFilter !== 'all'){
-    list = list.filter(t => isTrade(t) && (t.category || 'Outros') === categoryFilter);
-  }
 
-  if (originFilter !== 'all'){
-    const trades = transactions.filter(isTrade);
-    list = list.filter(t => isTrade(t) && effectiveCapitalSource(t, trades) === originFilter);
-  }
 
-  if (profitFilter.min !== -Infinity || profitFilter.max !== Infinity){
-    list = list.filter(t => {
-      if (!isTrade(t) || !t.investment) return false;
-      const margin = (t.profit / t.investment) * 100;
-      return margin >= profitFilter.min && margin <= profitFilter.max;
-    });
-  }
 
-  if (priceFilter.min !== null || priceFilter.max !== null){
-    list = list.filter(t => {
-      if (!isTrade(t)) return false;
-      const val = t.investment || 0;
-      if (priceFilter.min !== null && val < priceFilter.min) return false;
-      if (priceFilter.max !== null && val > priceFilter.max) return false;
-      return true;
-    });
-  }
 
-  list.sort((a,b) => {
-    switch(sortMode){
-      case 'date_asc': return a.date.localeCompare(b.date);
-      case 'value_desc': return getEntryValue(b) - getEntryValue(a);
-      case 'value_asc': return getEntryValue(a) - getEntryValue(b);
-      case 'date_desc':
-      default: return b.date.localeCompare(a.date);
-    }
-  });
 
-  return list;
-}
 
-function renderHistory(){
-  const totalSales = transactions.filter(isTrade).length;
-  document.getElementById('historyCount').textContent = totalSales + (totalSales === 1 ? ' venda registrada' : ' vendas registradas');
-
-  const sorted = getFilteredSortedHistory();
-
-  if (!sorted.length){
-    document.getElementById('historyList').style.display = 'none';
-    document.getElementById('emptyFilterResult').style.display = 'block';
-    document.getElementById('emptyFilterResult').innerHTML = `
-      <div class="icon-wrap">${ICONS.tag}</div>
-      <h3>Nada por aqui</h3>
-      <p>Nenhum lançamento encontrado com esses filtros. Tente ajustar.</p>
-    `;
-    return;
-  }
-  document.getElementById('emptyFilterResult').style.display = 'none';
-  document.getElementById('historyList').style.display = 'block';
-
-  document.getElementById('historyList').innerHTML = sorted.map(t => {
-    if (isWithdrawal(t)) {
-      return `
-        <div class="history-item" data-id="${t.id}">
-          <div class="history-left">
-            <div class="history-icon" style="background:var(--withdraw-soft);">
-              <span>${ICONS.arrowDown}</span>
-            </div>
-            <div>
-              <p class="pname">Retirada${t.note ? ' — ' + escapeHtml(t.note) : ''}</p>
-              <div class="history-meta">
-                <span class="badge" style="background:var(--withdraw-soft); color:var(--withdraw);">Retirada</span>
-                <span class="history-date">${shortDate(t.date)}</span>
-              </div>
-            </div>
-          </div>
-          <div class="history-right">
-            <span class="history-profit tabular" style="color:var(--withdraw)">-${currency(t.amount)}</span>
-            <button class="icon-btn" data-edit="${t.id}">${ICONS.pencil}</button>
-            <button class="icon-btn" data-del="${t.id}">${ICONS.trash}</button>
-          </div>
-        </div>
-      `;
-    }
-    return `
-    <div class="history-item" data-id="${t.id}">
-      <div class="history-left" data-clickable="1">
-        <div class="history-icon" style="background:${t.profit>=0?'#E4F8EF':'#FDE8EF'};">
-          <span style="color:${t.profit>=0?'#0FAE72':'#EF4E86'}">${ICONS.package.replace('stroke-width="2"','stroke="'+(t.profit>=0?'#0FAE72':'#EF4E86')+'" stroke-width="2"')}</span>
-        </div>
-        <div>
-          <p class="pname">${escapeHtml(t.product)}</p>
-          <div class="history-meta">
-            <span class="badge" style="background:${categoryColor(t.category)}1A; color:${categoryColor(t.category)};">${escapeHtml(t.category||'Outros')}</span>
-            <span class="history-date">${shortDate(t.date)}</span>
-          </div>
-        </div>
-      </div>
-      <div class="history-right">
-        <span class="history-profit tabular" style="color:${t.profit>=0?'#0FAE72':'#EF4E86'}">${t.profit>=0?'+':''}${currency(t.profit)}</span>
-        <button class="icon-btn" data-edit="${t.id}">${ICONS.pencil}</button>
-        <button class="icon-btn" data-del="${t.id}">${ICONS.trash}</button>
-      </div>
-    </div>
-  `;
-  }).join('');
-
-  document.querySelectorAll('[data-edit]').forEach(btn => btn.addEventListener('click', () => openEdit(btn.dataset.edit)));
-  document.querySelectorAll('[data-del]').forEach(btn => btn.addEventListener('click', () => handleDelete(btn.dataset.del)));
-}
 
 function escapeHtml(str){
   const div = document.createElement('div');
@@ -2120,53 +1054,10 @@ function toggleCategoriesAccordion(){
 
 function refreshAfterCategoryChange(){
   renderCategoriesManageList();
-  renderCategoryPicker();
-  populateCategoryPills();
   renderAll();
 }
 
 /* ============ FORM / CRUD ============ */
-function renderCategoryPicker(){
-  const wrap = document.getElementById('categoryPicker');
-  wrap.innerHTML = CATEGORIES.map(c => `
-    <button type="button" class="cat-chip" data-cat="${c.name}">
-      <span class="dot" style="background:${c.color};"></span>${c.name}
-    </button>
-  `).join('');
-  wrap.querySelectorAll('.cat-chip').forEach(chip => {
-    chip.addEventListener('click', () => {
-      selectedCategory = (selectedCategory === chip.dataset.cat) ? null : chip.dataset.cat;
-      updateCategoryChipStyles();
-    });
-  });
-  updateCategoryChipStyles();
-}
-
-function updateCategoryChipStyles(){
-  document.querySelectorAll('#categoryPicker .cat-chip').forEach(chip => {
-    const c = CATEGORIES.find(x => x.name === chip.dataset.cat);
-    const active = chip.dataset.cat === selectedCategory;
-    chip.style.background = active ? c.color + '1A' : 'var(--bg)';
-    chip.style.borderColor = active ? c.color : 'var(--line)';
-    chip.style.color = active ? c.color : 'var(--ink)';
-    chip.classList.toggle('dimmed', !!selectedCategory && !active);
-  });
-}
-
-function updateProfitPreview(){
-  const investment = parseFloat(document.getElementById('fInvestment').value.replace(',','.'));
-  const revenue = parseFloat(document.getElementById('fRevenue').value.replace(',','.'));
-  const preview = document.getElementById('profitPreview');
-  if (isNaN(investment) || isNaN(revenue) || investment <= 0 || revenue <= 0){
-    preview.style.display = 'none';
-    return;
-  }
-  const profit = revenue - investment;
-  preview.style.display = 'flex';
-  preview.classList.toggle('positive', profit >= 0);
-  preview.classList.toggle('negative', profit < 0);
-  document.getElementById('profitPreviewValue').textContent = (profit >= 0 ? '+' : '') + currency(profit);
-}
 
 let lockedScrollY = 0;
 function lockBackground(){
@@ -2190,12 +1081,8 @@ function unlockBackground(){
    continuam "vivos" e reagindo a eventos de resize (o teclado do celular
    costuma disparar isso a cada tecla), o que travava a digitação.
    Por isso, destruímos os gráficos ao abrir e recriamos ao fechar. */
-function pauseCharts(){
-  Object.keys(chartInstances).forEach(destroyChart);
-}
-function resumeCharts(){
-  if (currentTab === 'overview' && transactions.length) renderCharts(computeStats());
-}
+
+
 /* Ao voltar do segundo plano, o navegador às vezes descarta o bitmap dos
    <canvas> pra liberar memória (mais comum em Android/WebView), deixando os
    gráficos em branco sem disparar nenhum erro — é um comportamento do
@@ -2218,153 +1105,7 @@ function resumeCharts(){
    que era curto demais quando o navegador demorava mais que o normal pra
    se acomodar). Se o próprio redesenho falhar por qualquer motivo nesse
    meio-tempo, também tentamos de novo em vez de desistir em silêncio. */
-function forceChartsRedraw(opts){
-  opts = opts || {};
-  const deadline = typeof opts.deadline === 'number' ? opts.deadline : (Date.now() + 4000);
-  const noAnimation = opts.noAnimation !== false;
-  if (currentTab !== 'overview' || !transactions.length) return;
-  const probe = document.getElementById('chartEvolucao');
-  const box = probe ? probe.closest('.chart-box') : null;
-  const ready = box && box.clientWidth > 0 && box.clientHeight > 0;
-  if (!ready) {
-    if (Date.now() < deadline) requestAnimationFrame(() => forceChartsRedraw({ deadline, noAnimation }));
-    return;
-  }
-  try {
-    renderCharts(computeStats(), { noAnimation });
-  } catch (e) {
-    // Se algo ainda não tiver se acomodado nesse instante (elemento sumiu,
-    // gradiente calculado num canvas de tamanho zero, etc.), tenta de novo
-    // em vez de desistir em silêncio — é justamente esse "desistir calado"
-    // que fazia o usuário precisar atualizar a página na mão.
-    if (Date.now() < deadline) setTimeout(() => forceChartsRedraw({ deadline, noAnimation }), 150);
-  }
-}
 
-let entryType = 'trade';
-
-function setEntryType(type, opts){
-  opts = opts || {};
-  const prevType = entryType;
-  entryType = type;
-  document.querySelectorAll('#typeToggle button').forEach(b => b.classList.toggle('active', b.dataset.type === type));
-
-  const tradeEl = document.getElementById('tradeFields');
-  const withdrawEl = document.getElementById('withdrawalFields');
-  const slider = document.getElementById('fieldSlider');
-  const instant = !!opts.instant || prevType === type;
-
-  if (!instant){
-    slider.style.transition = '';
-    slider.style.height = slider.offsetHeight + 'px';
-    void slider.offsetHeight; // força reflow antes de mudar as classes
-  }
-
-  if (type === 'trade'){
-    tradeEl.classList.remove('hide-left','hide-right'); tradeEl.classList.add('visible');
-    withdrawEl.classList.remove('visible','hide-left'); withdrawEl.classList.add('hide-right');
-  } else {
-    withdrawEl.classList.remove('hide-left','hide-right'); withdrawEl.classList.add('visible');
-    tradeEl.classList.remove('visible','hide-right'); tradeEl.classList.add('hide-left');
-  }
-
-  if (instant){
-    slider.style.transition = 'none';
-    slider.style.height = 'auto';
-    requestAnimationFrame(() => { slider.style.transition = ''; });
-  } else {
-    requestAnimationFrame(() => {
-      const activeEl = type === 'trade' ? tradeEl : withdrawEl;
-      slider.style.height = activeEl.scrollHeight + 'px';
-    });
-    slider.addEventListener('transitionend', function handler(e){
-      if (e.propertyName === 'height'){
-        slider.style.height = 'auto';
-        slider.removeEventListener('transitionend', handler);
-      }
-    });
-  }
-
-  const editing = !!editingId;
-  if (type === 'trade'){
-    document.getElementById('sheetTitle').textContent = editing ? 'Editar transação' : 'Nova transação';
-  } else {
-    document.getElementById('sheetTitle').textContent = editing ? 'Editar transação' : 'Nova transação';
-  }
-  document.getElementById('saveLabel').textContent = 'Salvar';
-  if (!opts.keepToggleEnabled) {
-    document.querySelectorAll('#typeToggle button').forEach(b => b.disabled = false);
-  }
-  hideError();
-}
-
-function openAdd(type){
-  editingId = null;
-  document.getElementById('fProduct').value = '';
-  document.getElementById('fInvestment').value = '';
-  document.getElementById('fRevenue').value = '';
-  document.getElementById('fWithdrawAmount').value = '';
-  document.getElementById('fWithdrawNote').value = '';
-  document.getElementById('fDate').value = todayISO();
-  selectedCategory = null;
-  setCapitalSource(null);
-  applyCapitalSourceLock(false);
-  if (type !== 'withdrawal' && transactions.filter(isTrade).length === 0) {
-    applyCapitalSourceLock(true);
-  }
-  renderCategoryPicker();
-  updateProfitPreview();
-  document.querySelectorAll('#typeToggle button').forEach(b => b.disabled = false);
-  setEntryType(type === 'withdrawal' ? 'withdrawal' : 'trade', { instant: true });
-  document.getElementById('overlay').classList.add('active');
-  lockBackground();
-  pauseCharts();
-}
-
-function openEdit(id){
-  const t = transactions.find(x => x.id === id);
-  if (!t) return;
-  editingId = id;
-  applyCapitalSourceLock(false);
-  if (isWithdrawal(t)){
-    document.getElementById('fWithdrawAmount').value = t.amount;
-    document.getElementById('fWithdrawNote').value = t.note || '';
-    document.getElementById('fDate').value = t.date;
-  } else {
-    document.getElementById('fProduct').value = t.product;
-    document.getElementById('fInvestment').value = t.investment;
-    document.getElementById('fRevenue').value = t.revenue;
-    document.getElementById('fDate').value = t.date;
-    selectedCategory = t.category || CATEGORIES[0].name;
-    if (isOldestTradeId(t.id)) {
-      applyCapitalSourceLock(true);
-    } else {
-      setCapitalSource(effectiveCapitalSource(t));
-    }
-    renderCategoryPicker();
-    updateProfitPreview();
-  }
-  // não permite trocar o tipo de um lançamento já existente
-  document.querySelectorAll('#typeToggle button').forEach(b => b.disabled = true);
-  setEntryType(isWithdrawal(t) ? 'withdrawal' : 'trade', { keepToggleEnabled: true, instant: true });
-  document.getElementById('overlay').classList.add('active');
-  lockBackground();
-  pauseCharts();
-}
-
-function closeForm(){
-  document.getElementById('overlay').classList.remove('active');
-  editingId = null;
-  unlockBackground();
-  resumeCharts();
-}
-
-function showError(msg){
-  const el = document.getElementById('formError');
-  el.textContent = msg;
-  el.style.display = 'block';
-}
-function hideError(){ document.getElementById('formError').style.display = 'none'; }
 
 /* ============ CONFIRMAÇÃO ============ */
 let pendingConfirmAction = null;
@@ -2381,160 +1122,41 @@ function closeConfirm(){
   pendingConfirmCancel = null;
 }
 
-function handleSave(){
-  const date = document.getElementById('fDate').value || todayISO();
-
-  if (entryType === 'withdrawal'){
-    const amount = parseFloat(document.getElementById('fWithdrawAmount').value.replace(',','.'));
-    const note = document.getElementById('fWithdrawNote').value.trim();
-    if (isNaN(amount) || amount <= 0) return showError('Informe o valor da retirada.');
-
-    openConfirm(`Confirma a retirada de ${currency(amount)}${note ? ' — ' + note : ''}?`, () => {
-      if (editingId){
-        transactions = transactions.map(t => t.id === editingId
-          ? { ...t, amount, note, date, type: 'withdrawal' }
-          : t);
-      } else {
-        transactions = [{ id: Date.now().toString(), type: 'withdrawal', amount, note, date }, ...transactions];
-      }
-      saveTransactions();
-      closeForm();
-      renderAll();
-    });
-  } else {
-    const product = document.getElementById('fProduct').value.trim() || 'Venda';
-    const investment = parseFloat(document.getElementById('fInvestment').value.replace(',','.'));
-    const revenue = parseFloat(document.getElementById('fRevenue').value.replace(',','.'));
-    const category = selectedCategory;
-
-    if (!product) return showError('Dê um nome ao produto.');
-    if (isNaN(investment) || investment <= 0) return showError('Informe o valor investido.');
-    if (isNaN(revenue) || revenue <= 0) return showError('Informe o valor de venda.');
-    if (!category) return showError('Escolha uma categoria.');
-    if (!capitalSource) return showError('Escolha a origem do capital utilizado.');
-
-    openConfirm(editingId ? `Confirma salvar as alterações de "${product}"?` : `Confirma salvar a venda "${product}"?`, () => {
-      if (editingId){
-        transactions = transactions.map(t => t.id === editingId
-          ? { ...t, product, investment, revenue, profit: revenue-investment, date, category, type: 'trade', capitalSource }
-          : t);
-      } else {
-        transactions = [{ id: Date.now().toString(), type: 'trade', product, investment, revenue, profit: revenue-investment, date, category, capitalSource }, ...transactions];
-      }
-      saveTransactions();
-      closeForm();
-      renderAll();
-    });
-  }
-}
-
 function handleDelete(id){
   const t = transactions.find(x => x.id === id);
   if (!t) return;
-  const label = isWithdrawal(t)
-    ? 'esta retirada'
-    : `a venda "${t.product}"`;
+  const label = `a venda "${t.product}"`;
   openConfirm(`Tem certeza que deseja excluir ${label}? Essa ação não pode ser desfeita.`, () => {
     transactions = transactions.filter(x => x.id !== id);
     saveTransactions();
     renderAll();
+    window.giroToast?.('Venda excluída');
   });
 }
 
 /* ============ VISIBILIDADE DO VALOR ============ */
 function applyVisibilityIcon(){
-  const btn = document.getElementById('toggleVisibility');
-  btn.innerHTML = valueHidden ? ICONS.eyeOff : ICONS.eye;
-  btn.setAttribute('aria-label', valueHidden ? 'Mostrar valor' : 'Esconder valor');
-  btn.classList.remove('pop');
-  void btn.offsetWidth; // reinicia a animação mesmo em cliques seguidos
-  btn.classList.add('pop');
+  const toggle = document.getElementById('hideValuesToggle');
+  if (toggle) toggle.checked = valueHidden;
 }
 function applyValueHidden(newVal){
   valueHidden = newVal;
   window.setFinHidden?.(newVal);
   localStorage.setItem(VISIBILITY_KEY, valueHidden ? '1' : '0');
   applyVisibilityIcon();
-  const hideToggle = document.getElementById('hideValuesToggle');
-  if (hideToggle) hideToggle.checked = valueHidden;
-  const el = document.getElementById('heroLucro');
-  el.classList.add('masking');
-  setTimeout(() => {
-    el.textContent = valueHidden ? maskValue(el.dataset.real || '') : (el.dataset.real || '');
-    el.classList.remove('masking');
-  }, 380);
+  renderAll();
 }
 function toggleValueVisibility(){
   applyValueHidden(!valueHidden);
 }
 
 /* ============ MINI INFO (card roxo) ============ */
-const MINI_INFO = {
-  total: {
-    title: 'Total',
-    text: 'Valor do lucro percentual bruto: soma o lucro bruto de todas as vendas e divide pelo capital externo total que você colocou no negócio.'
-  },
-  six: {
-    title: '6 meses',
-    text: 'Valor do lucro percentual bruto nos últimos 6 meses: soma o lucro bruto das vendas feitas nesse período e divide pelo capital externo total que você colocou no negócio.'
-  },
-  perSale: {
-    title: 'Por venda',
-    text: 'Média simples do percentual de lucro de cada venda: calcula o % de lucro de cada venda individualmente e tira a média entre elas. Cada venda pesa igual, seja ela grande ou pequena.'
-  },
-  capitalExisting: {
-    title: 'Capital interno',
-    text: 'Dinheiro que já faz parte do seu caixa. É adicionado apenas o valor do lucro no total acumulado.'
-  },
-  capitalExtra: {
-    title: 'Capital externo',
-    text: 'Dinheiro extra que vem de fora. É adicionado o valor de toda a transação no total acumulado.'
-  },
-};
-function openMiniInfo(key){
-  const info = MINI_INFO[key];
-  if (!info) return;
-  document.getElementById('miniInfoTitle').textContent = info.title;
-  document.getElementById('miniInfoText').textContent = info.text;
-  document.getElementById('miniInfoOverlay').classList.add('active');
-}
-function closeMiniInfo(){
-  document.getElementById('miniInfoOverlay').classList.remove('active');
-}
+
+
 
 /* ============ DETALHES DA VENDA (card ao clicar no produto) ============ */
-function openSaleDetail(id){
-  const t = transactions.find(x => String(x.id) === String(id));
-  if (!t || !isTrade(t)) return;
 
-  const positive = t.profit >= 0;
-  const color = positive ? '#0FAE72' : '#EF4E86';
-  const bg = positive ? '#E4F8EF' : '#FDE8EF';
-  const tradesForSource = transactions.filter(isTrade);
-  const origin = effectiveCapitalSource(t, tradesForSource);
-  const margin = t.investment > 0 ? (positive ? '+' : '') + (t.profit / t.investment * 100).toFixed(1) + '%' : '—';
 
-  document.getElementById('saleDetailIcon').style.background = bg;
-  document.getElementById('saleDetailIcon').innerHTML = `<span style="color:${color}">${ICONS.package.replace('stroke-width="2"', 'stroke="' + color + '" stroke-width="2"')}</span>`;
-  document.getElementById('saleDetailName').textContent = t.product;
-  document.getElementById('saleDetailBadges').innerHTML = `
-    <span class="badge" style="background:${categoryColor(t.category)}1A; color:${categoryColor(t.category)};">${escapeHtml(t.category || 'Outros')}</span>
-    ${origin === 'extra'
-      ? '<span class="badge" style="background:var(--brand-soft); color:var(--brand);">Capital externo</span>'
-      : '<span class="badge" style="background:var(--bg); color:var(--ink-soft);">Capital interno</span>'}
-  `;
-  document.getElementById('saleDetailRows').innerHTML = `
-    <div class="profile-row"><span>Investido</span><span class="tabular">${currency(t.investment)}</span></div>
-    <div class="profile-row"><span>Vendido</span><span class="tabular">${currency(t.revenue)}</span></div>
-    <div class="profile-row"><span>Lucro</span><span class="tabular" style="color:${color}; font-weight:800;">${positive ? '+' : ''}${currency(t.profit)}</span></div>
-    <div class="profile-row"><span>Margem</span><span class="tabular" style="color:${color}; font-weight:800;">${margin}</span></div>
-    <div class="profile-row"><span>Data</span><span>${shortDate(t.date)}</span></div>
-  `;
-  document.getElementById('saleDetailOverlay').classList.add('active');
-}
-function closeSaleDetail(){
-  document.getElementById('saleDetailOverlay').classList.remove('active');
-}
 
 /* ============ PERÍODO DO GRÁFICO "EVOLUÇÃO DO LUCRO" ============ */
 const EVOLUCAO_PERIOD_OPTIONS = [
@@ -2543,161 +1165,25 @@ const EVOLUCAO_PERIOD_OPTIONS = [
   { key: '6m', label: '6 meses' },
   { key: '1y', label: '1 ano' },
 ];
-function renderEvolucaoPeriodPills(){
-  const years = [...new Set(transactions.map(t => t.date.slice(0,4)))].sort((a,b)=>b.localeCompare(a));
-  const options = [...EVOLUCAO_PERIOD_OPTIONS, ...years.map(y => ({ key: 'year:'+y, label: y }))];
-  const row = document.getElementById('evolucaoPeriodPills');
-  row.innerHTML = options.map(o =>
-    `<button class="pill${o.key===evolucaoPeriod?' active':''}" data-eperiod="${o.key}">${o.label}</button>`
-  ).join('');
-  row.querySelectorAll('.pill').forEach(btn => {
-    btn.addEventListener('click', () => {
-      evolucaoPeriod = btn.dataset.eperiod;
-      document.getElementById('evolucaoPeriodLabel').textContent = btn.textContent;
-      closeEvolucaoPeriodOverlay();
-      if (transactions.length) renderCharts(computeStats());
-    });
-  });
-}
-function openEvolucaoPeriodOverlay(){
-  renderEvolucaoPeriodPills();
-  document.getElementById('evolucaoPeriodOverlay').classList.add('active');
-}
-function closeEvolucaoPeriodOverlay(){
-  document.getElementById('evolucaoPeriodOverlay').classList.remove('active');
-}
+
+
+
 
 /* ============ CAPITAL EXTRA ============ */
-function openCapitalModal(entryId){
-  editingCapitalEntryId = entryId || null;
-  const entry = editingCapitalEntryId ? capitalExtraHistory.find(e => e.id === editingCapitalEntryId) : null;
-  document.getElementById('capitalModalTitle').textContent = entry ? 'Editar lançamento' : 'Capital externo';
-  document.getElementById('capitalExtraInput').value = entry ? String(entry.valor).replace('.', ',') : '';
-  document.getElementById('capitalExtraDate').value = entry ? entry.data : new Date().toISOString().slice(0,10);
-  document.getElementById('capitalDeleteBtn').style.display = entry ? 'block' : 'none';
-  document.getElementById('capitalOverlay').classList.add('active');
-}
-function closeCapitalModal(){
-  document.getElementById('capitalOverlay').classList.remove('active');
-  editingCapitalEntryId = null;
-  if (capitalHistoryWasOpenBeforeModal){
-    capitalHistoryWasOpenBeforeModal = false;
-    openCapitalHistoryOverlay();
-  }
-}
-function saveCapitalExtra(){
-  const raw = document.getElementById('capitalExtraInput').value.replace(',', '.');
-  const v = parseFloat(raw);
-  const dateVal = document.getElementById('capitalExtraDate').value || new Date().toISOString().slice(0,10);
-  if (!raw || isNaN(v) || v <= 0){
-    closeCapitalModal();
-    return;
-  }
-  if (editingCapitalEntryId){
-    const entry = capitalExtraHistory.find(e => e.id === editingCapitalEntryId);
-    if (entry){ entry.valor = v; entry.data = dateVal; }
-  } else {
-    capitalExtraHistory.push({ id: 'cap-' + Date.now() + '-' + Math.random().toString(36).slice(2,7), valor: v, data: dateVal });
-  }
-  recomputeCapitalExtra();
-  queueCloudSync();
-  closeCapitalModal();
-  renderAll();
-}
-function deleteCapitalFromModal(){
-  if (!editingCapitalEntryId) return;
-  const id = editingCapitalEntryId;
-  closeCapitalModal();
-  deleteCapitalHistoryEntry(id);
-}
-function deleteCapitalHistoryEntry(id){
-  const wasHistoryOpen = document.getElementById('capitalHistoryOverlay').classList.contains('active');
-  if (wasHistoryOpen) closeCapitalHistoryOverlay();
-  const reopenHistory = () => { if (wasHistoryOpen) openCapitalHistoryOverlay(); };
-  openConfirm('Remover este lançamento de capital externo? Essa ação não pode ser desfeita.', () => {
-    capitalExtraHistory = capitalExtraHistory.filter(e => e.id !== id);
-    recomputeCapitalExtra();
-    queueCloudSync();
-    renderAll();
-    reopenHistory();
-  }, reopenHistory);
-}
-function openCapitalHistoryOverlay(){
-  renderCapitalHistoryList();
-  document.getElementById('capitalHistoryOverlay').classList.add('active');
-}
-function closeCapitalHistoryOverlay(){
-  document.getElementById('capitalHistoryOverlay').classList.remove('active');
-}
-function renderCapitalHistoryList(){
-  const list = document.getElementById('capitalHistoryList');
-  const empty = document.getElementById('capitalHistoryEmpty');
-  if (!capitalExtraHistory.length){
-    list.style.display = 'none';
-    empty.style.display = 'block';
-    return;
-  }
-  empty.style.display = 'none';
-  list.style.display = 'block';
-  const sorted = [...capitalExtraHistory].sort((a,b) => (b.data||'').localeCompare(a.data||''));
-  list.innerHTML = sorted.map(e => `
-    <div class="history-item">
-      <div class="history-left">
-        <div class="history-icon" style="background:var(--cost-soft);">${ICONS.coins}</div>
-        <div>
-          <p class="pname">Capital externo</p>
-          <div class="history-meta">
-            <span class="history-date">${shortDate(e.data)}</span>
-          </div>
-        </div>
-      </div>
-      <div class="history-right">
-        <span class="history-profit tabular" style="color:var(--cost)">+${currency(e.valor)}</span>
-        <button class="icon-btn" data-edit-cap="${e.id}">${ICONS.pencil}</button>
-        <button class="icon-btn" data-del-cap="${e.id}">${ICONS.trash}</button>
-      </div>
-    </div>
-  `).join('');
-  list.querySelectorAll('[data-edit-cap]').forEach(btn => {
-    btn.addEventListener('click', () => {
-      closeCapitalHistoryOverlay();
-      capitalHistoryWasOpenBeforeModal = true;
-      openCapitalModal(btn.dataset.editCap);
-    });
-  });
-  list.querySelectorAll('[data-del-cap]').forEach(btn => {
-    btn.addEventListener('click', () => deleteCapitalHistoryEntry(btn.dataset.delCap));
-  });
-}
+
+
+
+
+
+
+
+
 
 /* ============ TABS / NAV ============ */
-function setTab(tab){
-  currentTab = tab;
-  document.querySelectorAll('.nav-item').forEach(b => b.classList.toggle('active', b.dataset.tab===tab));
-  closeHistoryScreen();
-  closeProfileScreen();
-  if (tab === 'history'){
-    openHistoryScreen();
-  } else if (tab === 'profile'){
-    openProfileScreen();
-  } else {
-    document.querySelector('.bottom-nav').classList.remove('nav-hidden');
-    scheduleNavHide();
-    if (transactions.length) forceChartsRedraw({ noAnimation: false });
-  }
-}
 
-function openHistoryScreen(){
-  document.getElementById('historyScreen').classList.add('active');
-  document.body.style.overflow = 'hidden';
-  renderHistory();
-  document.querySelector('.bottom-nav').classList.remove('nav-hidden');
-  scheduleNavHide();
-}
-function closeHistoryScreen(){
-  document.getElementById('historyScreen').classList.remove('active');
-  document.body.style.overflow = '';
-}
+
+
+
 
 /* ============ PERFIL ============ */
 let navIdleTimer = null;
@@ -2787,21 +1273,11 @@ function closeAllOverlays(){
   // porventura tenha ficado "ligada" — evita que qualquer uma delas apareça
   // grudada na frente quando a tela principal for exibida de novo (ex: ao
   // trocar de conta).
-  closeForm();
   closeConfirm();
   closeMiniInfo();
-  closeSaleDetail();
-  closeEvolucaoPeriodOverlay();
-  closeCapitalModal();
-  closeCapitalHistoryOverlay();
   closeCategoryForm();
   closeCategoryReassignModal();
-  closeHistoryScreen();
   closeProfileScreen();
-  const filtersOverlay = document.getElementById('filtersOverlay');
-  if (filtersOverlay) filtersOverlay.classList.remove('active');
-  const sortOverlay = document.getElementById('sortOverlay');
-  if (sortOverlay) sortOverlay.classList.remove('active');
 }
 function renderProfileHeader(name, email){
   document.getElementById('profileNameDisplay').textContent = name || 'Usuário';
@@ -2827,227 +1303,187 @@ function saveProfileFields(){
 }
 
 /* ============ INIT ============ */
-function initApp(){
-  renderCategoryPicker();
 
-  document.getElementById('closeSheet').innerHTML = ICONS.x;
-  document.getElementById('navIconOverview').innerHTML = ICONS.trend;
-  document.getElementById('emailLockIcon').innerHTML = ICONS.lock;
-  document.getElementById('navIconHistory').innerHTML = ICONS.layers;
-  document.getElementById('historyBack').innerHTML = ICONS.arrowLeft;
-  document.getElementById('filtersTriggerIcon').innerHTML = ICONS.filter;
-  document.getElementById('filtersTriggerChevron').innerHTML = ICONS.chevronRight;
-  document.getElementById('filtersCloseBtn').innerHTML = ICONS.x;
-  document.getElementById('filterAcc_period_chev').innerHTML = ICONS.chevronRight;
-  document.getElementById('filterAcc_category_chev').innerHTML = ICONS.chevronRight;
-  document.getElementById('filterAcc_origin_chev').innerHTML = ICONS.chevronRight;
-  document.getElementById('filterAcc_profit_chev').innerHTML = ICONS.chevronRight;
-  document.getElementById('filterAcc_price_chev').innerHTML = ICONS.chevronRight;
-  document.getElementById('filterIcon_period').innerHTML = ICONS.calendar;
-  document.getElementById('filterIcon_category').innerHTML = ICONS.tag;
-  document.getElementById('filterIcon_origin').innerHTML = ICONS.layers;
-  document.getElementById('filterIcon_profit').innerHTML = ICONS.trend;
-  document.getElementById('filterIcon_price').innerHTML = ICONS.coins;
-  document.getElementById('evolucaoPeriodChev').innerHTML = ICONS.chevronRight;
-  document.getElementById('sortTriggerIcon').innerHTML = ICONS.sortArrows;
-  document.getElementById('sortTriggerChevron').innerHTML = ICONS.chevronRight;
-  document.getElementById('sortCloseBtn').innerHTML = ICONS.x;
-  document.getElementById('saleDetailCloseBtn').innerHTML = ICONS.x;
-  document.getElementById('profileBack').innerHTML = ICONS.arrowLeft;
-  document.getElementById('profileBack').addEventListener('click', () => setTab('overview'));
-  document.getElementById('profileSaveBtn').addEventListener('click', saveProfileFields);
-  document.getElementById('hideValuesToggle').addEventListener('change', (e) => applyValueHidden(e.target.checked));
-  document.getElementById('darkModeToggle').addEventListener('change', (e) => { applyTheme(e.target.checked ? 'dark' : 'light'); renderAll(); });
-  document.getElementById('accountAccordionToggle').addEventListener('click', toggleAccountAccordion);
-  document.getElementById('accountAccordionChevron').innerHTML = ICONS.chevronRight;
-  document.getElementById('categoriesAccordionToggle').addEventListener('click', toggleCategoriesAccordion);
-  document.getElementById('categoriesAccordionChevron').innerHTML = ICONS.chevronRight;
-  document.getElementById('categoryAddIcon').innerHTML = ICONS.plus;
-  document.getElementById('categoryAddBtn').addEventListener('click', () => openCategoryForm(null));
-  document.getElementById('categoryFormCancel').addEventListener('click', closeCategoryForm);
-  document.getElementById('categoryFormSave').addEventListener('click', handleCategoryFormSave);
-  document.getElementById('categoryReassignCancel').addEventListener('click', closeCategoryReassignModal);
-  document.getElementById('categoryReassignOverlay').addEventListener('click', closeCategoryReassignModal);
+
+/* ============ GIRO DE CAPITAL: compras e revendas ============ */
+// Retiradas e campos de capital antigos continuam salvos, mas não entram em nenhum cálculo.
+let giroView = 'home', giroPeriod = 'all';
+const chartInstances = {};
+const cents = v => Math.round((Number(v) || 0) * 100);
+const sum = list => list.reduce((a, b) => a + b, 0);
+function giroSales(){
+  return transactions.filter(t => !isWithdrawal(t)).map(t => {
+    const inv = cents(t.investment), rev = cents(t.revenue), profit = rev - inv;
+    return { id: String(t.id), product: t.product || 'Venda', category: t.category || 'Outros', date: String(t.date || ''),
+      inv, rev, profit, roi: inv > 0 ? profit / inv * 100 : null, margin: rev > 0 ? profit / rev * 100 : null };
+  }).sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id));
+}
+function giroTotals(list){
+  const n = list.length, inv = sum(list.map(s => s.inv)), rev = sum(list.map(s => s.rev)), rois = list.filter(s => s.roi !== null).map(s => s.roi);
+  return { n, inv, rev, profit: rev - inv, roi: rois.length ? sum(rois) / rois.length : null,
+    perSale: n ? Math.round((rev - inv) / n) : null, ticket: n ? Math.round(rev / n) : null };
+}
+function inPeriod(list){
+  if (giroPeriod === 'all') return list;
+  const d = new Date(todayISO() + 'T12:00');
+  if (giroPeriod === '30') d.setDate(d.getDate() - 29);
+  else { const day = d.getDate(); d.setDate(1); d.setMonth(d.getMonth() - Number(giroPeriod)); d.setDate(Math.min(day, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate())); }
+  const from = d.toISOString().slice(0, 10);
+  return list.filter(s => s.date >= from && s.date <= todayISO());
+}
+function groupBy(list, key){
+  const groups = {};
+  list.forEach(s => (groups[key(s)] ||= []).push(s));
+  return Object.keys(groups).sort().map(k => [k, giroTotals(groups[k])]);
+}
+const money = c => c === null ? '—' : valueHidden ? 'R$ ••••' : currency(c / 100);
+const pct = v => v === null ? '—' : valueHidden ? '•••%' : v.toLocaleString('pt-BR', { maximumFractionDigits: 2 }) + '%';
+const monthName = k => k.slice(5, 7) + '/' + k.slice(0, 4);
+const dayName = k => k.slice(8) + '/' + k.slice(5, 7);
+
+const MINI_INFO = {
+  total: ['Lucro total acumulado', 'Soma dos lucros (venda menos compra) de todas as operações.'],
+  month: ['Lucro do mês', 'Soma dos lucros das vendas registradas no mês atual.'],
+  roi: ['Rentabilidade média', 'Média simples do percentual de lucro sobre o investimento de cada venda.'],
+  perSale: ['Média de lucro por venda', 'Lucro total dividido pela quantidade de vendas.'],
+  inv: ['Total investido', 'Soma de todos os valores pagos na compra dos produtos.'],
+  rev: ['Total vendido', 'Soma dos valores de venda. É o seu faturamento, não o lucro.'],
+  n: ['Vendas realizadas', 'Quantidade de operações registradas.'],
+  ticket: ['Ticket médio', 'Faturamento total dividido pela quantidade de vendas.']
+};
+const giroIcon = d => `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
+function tile(key, title, value, hint, color, path){
+  return `<div class="ft" style="--c:${color}"><i>${giroIcon(path)}</i><button type="button" class="ginfo" data-info="${key}" aria-label="O que é ${title}">i</button><small>${title}</small><b>${value}</b><em>${hint}</em></div>`;
+}
+const box = (title, body) => `<section class="fc"><h3>${title}</h3>${body}</section>`;
+const row = (label, value) => `<div class="fr"><span>${label}</span><b>${value}</b></div>`;
+function saleRow(s){
+  return `<button type="button" class="gsale" data-edit="${escapeHtml(s.id)}"><span><b>${escapeHtml(s.product)}</b><small>${escapeHtml(s.category)} · ${s.date.split('-').reverse().join('/')}</small><small>Compra ${money(s.inv)} · Venda ${money(s.rev)}</small></span><span class="${s.profit < 0 ? 'neg' : 'pos'}"><b>${money(s.profit)}</b><small>${pct(s.roi)}</small></span></button>`;
+}
+function homeHTML(sales){
+  const all = giroTotals(sales), month = giroTotals(sales.filter(s => s.date.startsWith(todayISO().slice(0, 7))));
+  const hero = `<div class="fhero ghero"><button type="button" class="ginfo" data-info="total" aria-label="O que é o lucro total">i</button><button type="button" class="geye" data-eye aria-label="${valueHidden ? 'Mostrar' : 'Esconder'} valores">${valueHidden ? ICONS.eyeOff : ICONS.eye}</button><small>LUCRO TOTAL ACUMULADO</small><div class="fbig">${money(all.profit)}</div></div>`;
+  const cards = `<h4>Resultados</h4><div class="fgrid">${
+    tile('month', 'Lucro do mês', money(month.profit), 'mês atual', '#0FAE72', 'M7 17L17 7M8 7h9v9')}${
+    tile('roi', 'Rentabilidade média', pct(all.roi), 'por venda', '#5B4FE0', 'M19 5L5 19M7 7h.01M17 17h.01')}${
+    tile('perSale', 'Lucro por venda', money(all.perSale), 'em média', '#2D9CDB', 'M12 3v18M17 7H9a3 3 0 000 6h6a3 3 0 010 6H6')}</div>
+    <h4>Movimentação comercial</h4><div class="fgrid">${
+    tile('inv', 'Total investido', money(all.inv), 'em compras', '#F3A712', 'M7 7l10 10M17 8v9H8')}${
+    tile('rev', 'Total vendido', money(all.rev), 'faturamento', '#0FAE72', 'M3 17l6-6 4 4 8-8M15 7h6v6')}${
+    tile('n', 'Vendas realizadas', all.n, 'operações', '#E24B4B', 'M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01')}${
+    tile('ticket', 'Ticket médio', money(all.ticket), 'por venda', '#5B4FE0', 'M4 5h16v14H4zM8 9h8M8 13h5')}</div>`;
+  if (!sales.length) return hero + cards + box('Nenhuma venda ainda', '<p class="gmuted">Toque em Novo para registrar a primeira. Os gráficos aparecem com os dados.</p>');
+  const period = inPeriod(sales), totals = giroTotals(period), months = groupBy(period.filter(s => s.date), s => s.date.slice(0, 7));
+  const best = field => months.length ? months.reduce((a, b) => b[1][field] > a[1][field] ? b : a) : null;
+  const bestText = field => { const b = best(field); return b ? `${monthName(b[0])} · ${money(b[1][field])}` : '—'; };
+  const tabs = `<div class="ftabs">${[['30', '30 dias'], ['6', '6 meses'], ['12', '1 ano'], ['all', 'Tudo']].map(([v, l]) => `<button type="button" class="fb ${giroPeriod === v ? 'on' : ''}" data-period="${v}">${l}</button>`).join('')}</div>`;
+  const chart = (id, title) => box(title, `<div class="gchart"><canvas id="${id}"></canvas></div>`);
+  const reports = period.length
+    ? box('Desempenho no período', row('Melhor mês em faturamento', bestText('rev')) + row('Melhor mês em lucro', bestText('profit')) + row('Média de lucro por venda', money(totals.perSale)) + row('Rentabilidade média', pct(totals.roi)) + row('Operações', totals.n))
+      + chart('gEvo', 'Evolução do lucro') + chart('gComp', 'Investimento x faturamento') + chart('gMonth', 'Lucro mensal') + chart('gCat', 'Lucro por categoria')
+    : box('Sem vendas neste período', '<p class="gmuted">Escolha um período maior.</p>');
+  return hero + cards + tabs + reports + box('Vendas recentes', sales.slice(0, 5).map(saleRow).join('') + '<button type="button" class="fb gwide" data-go="hist">Ver histórico completo</button>');
+}
+function renderAll(){
+  const host = document.getElementById('giroMain');
+  if (!host) return;
+  const sales = giroSales();
+  destroyCharts();
+  host.innerHTML = giroView === 'hist'
+    ? `<button type="button" class="fb gwide" data-go="home">‹ Voltar ao painel</button>` + box('Histórico de vendas', sales.length ? sales.map(saleRow).join('') : '<p class="gmuted">Nenhuma venda registrada.</p>')
+    : homeHTML(sales);
+  drawCharts();
+}
+function destroyCharts(){ Object.keys(chartInstances).forEach(k => { chartInstances[k].destroy(); delete chartInstances[k]; }); }
+function drawCharts(){
+  if (typeof Chart === 'undefined' || !document.getElementById('gEvo')) return;
+  destroyCharts();
+  const list = inPeriod(giroSales()).filter(s => s.date), css = getComputedStyle(document.documentElement);
+  const ink = css.getPropertyValue('--ink-soft').trim() || '#999';
+  const make = (id, type, labels, datasets, extra = {}) => {
+    const value = { ticks: { color: ink, callback: v => valueHidden ? '••' : v.toLocaleString('pt-BR') }, grid: { color: '#8883' } };
+    const label = { ticks: { color: ink, maxTicksLimit: 8 }, grid: { display: false } };
+    chartInstances[id] = new Chart(document.getElementById(id), { type, data: { labels, datasets }, options: { responsive: true, maintainAspectRatio: false, animation: { duration: 350 },
+      plugins: { legend: { display: datasets.length > 1, labels: { color: ink } }, tooltip: { enabled: !valueHidden } },
+      scales: extra.indexAxis === 'y' ? { x: value, y: { ticks: { color: ink }, grid: { display: false } } } : { x: label, y: value }, ...extra } });
+  };
+  const colors = values => values.map(v => v < 0 ? '#E24B4B' : '#0FAE72');
+  let acc = 0;
+  const days = groupBy(list, s => s.date);
+  make('gEvo', 'line', days.map(([k]) => dayName(k) + '/' + k.slice(2, 4)), [{ data: days.map(([, t]) => (acc += t.profit) / 100), borderColor: '#0FAE72', pointBackgroundColor: '#0FAE72', tension: .25 }]);
+  const buckets = giroPeriod === '30' ? days : groupBy(list, s => s.date.slice(0, 7));
+  make('gComp', 'bar', buckets.map(([k]) => giroPeriod === '30' ? dayName(k) : monthName(k)), [
+    { label: 'Investido', data: buckets.map(([, t]) => t.inv / 100), backgroundColor: '#F3A712' },
+    { label: 'Vendido', data: buckets.map(([, t]) => t.rev / 100), backgroundColor: '#5B4FE0' }]);
+  const months = groupBy(list, s => s.date.slice(0, 7)), mv = months.map(([, t]) => t.profit / 100);
+  make('gMonth', 'bar', months.map(([k]) => monthName(k)), [{ data: mv, backgroundColor: colors(mv) }]);
+  const cats = groupBy(list, s => s.category).sort((a, b) => b[1].profit - a[1].profit), cv = cats.map(([, t]) => t.profit / 100);
+  make('gCat', 'bar', cats.map(([k]) => k), [{ data: cv, backgroundColor: colors(cv) }], { indexAxis: 'y' });
+}
+function openMiniInfo(key){
+  document.getElementById('miniInfoTitle').textContent = MINI_INFO[key][0];
+  document.getElementById('miniInfoText').textContent = MINI_INFO[key][1];
+  document.getElementById('miniInfoOverlay').classList.add('active');
+}
+function closeMiniInfo(){ document.getElementById('miniInfoOverlay').classList.remove('active'); }
+function giroClick(e){
+  const el = e.target.closest('[data-info],[data-eye],[data-period],[data-go],[data-edit]');
+  if (!el) return;
+  const d = el.dataset;
+  if (d.info) openMiniInfo(d.info);
+  else if ('eye' in d) toggleValueVisibility();
+  else if (d.period){ giroPeriod = d.period; renderAll(); }
+  else if (d.go){ giroView = d.go; renderAll(); window.scrollTo(0, 0); }
+  else openEdit(d.edit);
+}
+function openAdd(){ window.giroSheet(); }
+function openEdit(id){ const t = transactions.find(x => String(x.id) === id); if (t) window.giroSheet(t); }
+
+function setTab(tab){
+  closeProfileScreen();
+  if (tab === 'profile') return openProfileScreen();
+  giroView = tab === 'history' ? 'hist' : 'home';
+  document.querySelectorAll('.nav-item').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+  renderAll();
+  window.scrollTo(0, 0);
+}
+
+function initApp(){
+  const on = (id, fn, ev = 'click') => document.getElementById(id).addEventListener(ev, fn);
+  const icon = (id, name) => { document.getElementById(id).innerHTML = ICONS[name]; };
+  [['navIconOverview','trend'],['emailLockIcon','lock'],['navIconHistory','layers'],['profileBack','arrowLeft'],['accountAccordionChevron','chevronRight'],['categoriesAccordionChevron','chevronRight'],['categoryAddIcon','plus'],['navCenterIcon','plus']].forEach(([id, n]) => icon(id, n));
+  on('profileBack', () => setTab('overview'));
+  on('profileSaveBtn', saveProfileFields);
+  on('hideValuesToggle', e => applyValueHidden(e.target.checked), 'change');
+  on('darkModeToggle', e => { applyTheme(e.target.checked ? 'dark' : 'light'); renderAll(); }, 'change');
+  on('accountAccordionToggle', toggleAccountAccordion);
+  on('categoriesAccordionToggle', toggleCategoriesAccordion);
+  on('categoryAddBtn', () => openCategoryForm(null));
+  on('categoryFormCancel', closeCategoryForm);
+  on('categoryFormSave', handleCategoryFormSave);
+  on('categoryReassignCancel', closeCategoryReassignModal);
+  on('categoryReassignOverlay', closeCategoryReassignModal);
   renderCategoriesManageList();
   loadProfileFields();
-  document.getElementById('productIcon').innerHTML = ICONS.tag;
-  document.getElementById('dateIcon').innerHTML = ICONS.calendar;
-  document.getElementById('withdrawNoteIcon').innerHTML = ICONS.note;
-  document.getElementById('navCenterIcon').innerHTML = ICONS.plus;
-  document.getElementById('topAvatarBtn').addEventListener('click', openProfileScreen);
-  document.getElementById('profileVerifyBadge').addEventListener('click', () => {
+  on('topAvatarBtn', openProfileScreen);
+  on('profileVerifyBadge', () => {
     document.getElementById('verifyEmailAddr').textContent = auth.currentUser ? auth.currentUser.email : '';
     showScreen('authVerify');
   });
   applyVisibilityIcon();
-  document.getElementById('toggleVisibility').addEventListener('click', toggleValueVisibility);
-  document.getElementById('editCapitalBtn').innerHTML = ICONS.coins;
-  document.getElementById('editCapitalBtn').addEventListener('click', () => openCapitalModal());
-  document.getElementById('capitalHistoryCloseBtn').innerHTML = ICONS.x;
-  document.getElementById('capitalCancel').addEventListener('click', closeCapitalModal);
-  document.getElementById('capitalSave').addEventListener('click', saveCapitalExtra);
-  document.getElementById('capitalOverlay').addEventListener('click', closeCapitalModal);
-  document.getElementById('capitalDeleteBtn').addEventListener('click', deleteCapitalFromModal);
-  document.getElementById('chipInvestidoCard').addEventListener('click', openCapitalHistoryOverlay);
-  document.getElementById('capitalHistoryCloseBtn').addEventListener('click', closeCapitalHistoryOverlay);
-  document.getElementById('capitalHistoryOverlay').addEventListener('click', closeCapitalHistoryOverlay);
-  document.getElementById('capitalHistoryAddBtn').addEventListener('click', () => {
-    closeCapitalHistoryOverlay();
-    capitalHistoryWasOpenBeforeModal = true;
-    openCapitalModal();
-  });
-  document.getElementById('capitalDateIcon').innerHTML = ICONS.calendar;
-  document.querySelectorAll('.mini-info').forEach(btn => btn.addEventListener('click', (e) => {
-    e.stopPropagation();
-    openMiniInfo(btn.dataset.info);
-  }));
-  document.getElementById('miniInfoClose').addEventListener('click', closeMiniInfo);
-  document.getElementById('miniInfoOverlay').addEventListener('click', closeMiniInfo);
-  document.getElementById('saleDetailCloseBtn').addEventListener('click', closeSaleDetail);
-  document.getElementById('saleDetailOverlay').addEventListener('click', closeSaleDetail);
-  document.getElementById('historyList').addEventListener('click', (e) => {
-    const left = e.target.closest('.history-left[data-clickable]');
-    if (!left) return;
-    const item = left.closest('.history-item');
-    if (item) openSaleDetail(item.dataset.id);
-  });
-  document.querySelectorAll('#capitalSourceToggle .capital-toggle-btn').forEach(b => b.addEventListener('click', () => setCapitalSource(b.dataset.source)));
-  document.querySelectorAll('.mini-info-dark').forEach(el => el.addEventListener('click', (e) => {
-    e.stopPropagation();
-    openMiniInfo(el.dataset.sourceInfo === 'extra' ? 'capitalExtra' : 'capitalExisting');
-  }));
-  document.querySelector('.chip:nth-child(1) .icon').innerHTML = ICONS.arrowUp;
-  document.querySelector('.chip:nth-child(2) .icon').innerHTML = ICONS.wallet;
-  document.querySelector('.chip:nth-child(3) .icon').innerHTML = ICONS.list;
-
-  document.getElementById('navCenterAdd').addEventListener('click', () => openAdd('trade'));
+  on('giroMain', giroClick);
+  on('miniInfoClose', closeMiniInfo);
+  on('miniInfoOverlay', closeMiniInfo);
+  on('navCenterAdd', openAdd);
   document.querySelectorAll('.tab-btn, .nav-item').forEach(btn => btn.addEventListener('click', () => setTab(btn.dataset.tab)));
-  document.getElementById('closeSheet').addEventListener('click', closeForm);
-  document.getElementById('overlay').addEventListener('click', closeForm);
-  document.getElementById('saveBtn').addEventListener('click', handleSave);
-  document.getElementById('confirmOk').addEventListener('click', () => {
-    const action = pendingConfirmAction;
-    closeConfirm();
-    if (action) action();
-  });
-  document.getElementById('confirmCancel').addEventListener('click', () => {
-    const cancelAction = pendingConfirmCancel;
-    closeConfirm();
-    if (cancelAction) cancelAction();
-  });
-  document.getElementById('confirmOverlay').addEventListener('click', () => {
-    const cancelAction = pendingConfirmCancel;
-    closeConfirm();
-    if (cancelAction) cancelAction();
-  });
-
-  populateCategoryPills();
-  document.querySelectorAll('#periodPills .pill').forEach(btn => {
-    btn.addEventListener('click', () => {
-      periodFilter = { amount: parseInt(btn.dataset.amount, 10), unit: btn.dataset.unit };
-      filtersTouched = true;
-      document.querySelectorAll('#periodPills .pill').forEach(b => b.classList.toggle('active', b === btn));
-      updateFiltersSummary();
-      if (transactions.length) renderHistory();
-    });
-  });
-  const DEFAULT_SORT = 'date_desc';
-  document.querySelectorAll('#sortPills .sort-option').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const alreadyActive = btn.classList.contains('active');
-      sortMode = alreadyActive ? DEFAULT_SORT : btn.dataset.sort;
-      sortTouched = sortMode !== DEFAULT_SORT;
-      document.querySelectorAll('#sortPills .sort-option').forEach(b => {
-        const isActive = b.dataset.sort === sortMode;
-        b.classList.toggle('active', isActive);
-        b.querySelector('.sort-option-check').innerHTML = isActive ? ICONS.check : '';
-      });
-      updateFiltersSummary();
-      if (transactions.length) renderHistory();
-      document.getElementById('sortOverlay').classList.remove('active');
-    });
-  });
-  document.querySelectorAll('#originPills .pill').forEach(btn => {
-    btn.addEventListener('click', () => {
-      originFilter = btn.dataset.origin;
-      filtersTouched = true;
-      document.querySelectorAll('#originPills .pill').forEach(b => b.classList.toggle('active', b === btn));
-      updateFiltersSummary();
-      if (transactions.length) renderHistory();
-    });
-  });
-  document.querySelectorAll('#profitPills .pill').forEach(btn => {
-    btn.addEventListener('click', () => {
-      profitFilter = { min: parseFloat(btn.dataset.min), max: parseFloat(btn.dataset.max) };
-      filtersTouched = true;
-      document.querySelectorAll('#profitPills .pill').forEach(b => b.classList.toggle('active', b === btn));
-      updateFiltersSummary();
-      if (transactions.length) renderHistory();
-    });
-  });
-  setupPriceInputs();
-  document.getElementById('priceMinInput').addEventListener('change', applyPriceFilterFromInputs);
-  document.getElementById('priceMaxInput').addEventListener('change', applyPriceFilterFromInputs);
-  document.getElementById('historyFiltersBtn').addEventListener('click', () => {
-    document.getElementById('filtersOverlay').classList.add('active');
-  });
-  document.getElementById('historySortBtn').addEventListener('click', () => {
-    document.getElementById('sortOverlay').classList.add('active');
-  });
-  document.getElementById('filterAcc_period_toggle').addEventListener('click', () => toggleFilterAccordion('period'));
-  document.getElementById('filterAcc_category_toggle').addEventListener('click', () => toggleFilterAccordion('category'));
-  document.getElementById('filterAcc_origin_toggle').addEventListener('click', () => toggleFilterAccordion('origin'));
-  document.getElementById('filterAcc_profit_toggle').addEventListener('click', () => toggleFilterAccordion('profit'));
-  document.getElementById('filterAcc_price_toggle').addEventListener('click', () => toggleFilterAccordion('price'));
-  document.getElementById('filtersCloseBtn').addEventListener('click', () => {
-    document.getElementById('filtersOverlay').classList.remove('active');
-  });
-  document.getElementById('filtersApplyBtn').addEventListener('click', () => {
-    document.getElementById('filtersOverlay').classList.remove('active');
-  });
-  document.getElementById('filtersOverlay').addEventListener('click', () => {
-    document.getElementById('filtersOverlay').classList.remove('active');
-  });
-  document.getElementById('sortCloseBtn').addEventListener('click', () => {
-    document.getElementById('sortOverlay').classList.remove('active');
-  });
-  document.getElementById('sortOverlay').addEventListener('click', () => {
-    document.getElementById('sortOverlay').classList.remove('active');
-  });
-  document.getElementById('evolucaoPeriodBtn').addEventListener('click', openEvolucaoPeriodOverlay);
-  document.getElementById('evolucaoPeriodCloseBtn').addEventListener('click', closeEvolucaoPeriodOverlay);
-  document.getElementById('evolucaoPeriodOverlay').addEventListener('click', closeEvolucaoPeriodOverlay);
-  document.getElementById('filtersClearBtn').addEventListener('click', () => {
-    periodFilter = { amount: 0, unit: 'days' };
-    categoryFilter = 'all';
-    originFilter = 'all';
-    profitFilter = { min: -Infinity, max: Infinity };
-    priceFilter = { min: null, max: null };
-    filtersTouched = false;
-    document.querySelectorAll('#periodPills .pill').forEach(b => b.classList.remove('active'));
-    document.querySelectorAll('#categoryPills .pill').forEach(b => b.classList.remove('active'));
-    document.querySelectorAll('#categoryPills .pill').forEach(b => b.classList.remove('pill-withdraw'));
-    document.querySelectorAll('#originPills .pill').forEach(b => b.classList.remove('active'));
-    document.querySelectorAll('#profitPills .pill').forEach(b => b.classList.remove('active'));
-    setupPriceInputs();
-    updateFiltersSummary();
-    if (transactions.length) renderHistory();
-  });
-  updateFiltersSummary();
-  document.getElementById('historyBack').addEventListener('click', () => setTab('overview'));
-  document.getElementById('fInvestment').addEventListener('input', updateProfitPreview);
-  document.getElementById('fRevenue').addEventListener('input', updateProfitPreview);
-  document.querySelectorAll('#typeToggle button').forEach(btn => {
-    btn.addEventListener('click', () => { if (!btn.disabled) setEntryType(btn.dataset.type); });
-  });
+  const answer = ok => () => { const action = ok ? pendingConfirmAction : pendingConfirmCancel; closeConfirm(); if (action) action(); };
+  on('confirmOk', answer(true));
+  on('confirmCancel', answer(false));
+  on('confirmOverlay', answer(false));
 
   renderAll();
   showScreen(isFirstLogin ? 'welcomeScreen' : 'app');
-
   window.addEventListener('scroll', handleScrollActivity, { passive: true });
-  document.querySelectorAll('.history-content').forEach(el => {
-    el.addEventListener('scroll', handleScrollActivity, { passive: true });
-  });
   scheduleNavHide();
 }
 
@@ -3226,7 +1662,6 @@ async function handleAuthedUser(user){
       } else {
         loadProfileFields();
         renderCategoriesManageList();
-        renderCategoryPicker();
         renderAll();
         showScreen('app');
       }
@@ -3260,7 +1695,6 @@ async function handleAuthedUser(user){
       if (updated && appInitialized){
         loadProfileFields();
         renderCategoriesManageList();
-        renderCategoryPicker();
         renderAll();
       }
     });
@@ -3480,28 +1914,29 @@ document.addEventListener('DOMContentLoaded', () => {
   // Bloqueia o gesto de pinça para zoom no Safari/iOS
   document.addEventListener('gesturestart', (e) => e.preventDefault());
   document.addEventListener('gesturechange', (e) => e.preventDefault());
+  document.addEventListener('touchmove', (e) => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
 
   /* Corrige um bug comum em PWAs: quando o app fica minimizado/em segundo
      plano por um tempo, o navegador às vezes descarta o bitmap dos
      <canvas> dos gráficos pra liberar memória, deixando-os em branco ao
      voltar — sem disparar nenhum erro. Ao detectar que o app voltou a
-     ficar visível, recriamos os gráficos do zero (ver forceChartsRedraw),
+     ficar visível, recriamos os gráficos do zero (ver drawCharts),
      que já espera o layout se acomodar antes de desenhar. */
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') {
-      requestAnimationFrame(() => forceChartsRedraw());
+      requestAnimationFrame(() => drawCharts());
     }
   });
   window.addEventListener('pageshow', (e) => {
     if (e.persisted) {
-      requestAnimationFrame(() => forceChartsRedraw());
+      requestAnimationFrame(() => drawCharts());
     }
   });
   // Em algumas instalações como PWA (tela inicial), o navegador dispara
   // 'focus' ao voltar do segundo plano sem disparar 'visibilitychange' de
   // forma confiável — então cobrimos os dois eventos.
   window.addEventListener('focus', () => {
-    requestAnimationFrame(() => forceChartsRedraw());
+    requestAnimationFrame(() => drawCharts());
   });
 });
 </script>
@@ -3560,7 +1995,7 @@ document.addEventListener('DOMContentLoaded', () => {
 .fempty{text-align:center;padding:22px 0 16px}.fempty i{display:grid;place-items:center;width:92px;height:92px;margin:0 auto 14px;border-radius:50%;color:var(--brand);background:radial-gradient(circle,color-mix(in srgb,var(--brand) 20%,transparent),color-mix(in srgb,var(--brand) 5%,transparent));box-shadow:0 0 0 12px color-mix(in srgb,var(--brand) 5%,transparent)}.fempty svg{width:40px;height:40px}.fempty b{color:var(--ink-soft)}
 #fin .fwide,#fin .w>.fb.fp{width:100%;padding:15px;border-radius:18px;background:linear-gradient(135deg,color-mix(in srgb,var(--brand) 88%,#fff),color-mix(in srgb,var(--brand) 68%,#000));box-shadow:0 10px 22px color-mix(in srgb,var(--brand) 33%,transparent)}
 #fin header .fb,#fin header button{width:46px;height:46px;flex:none;display:grid;place-items:center;padding:0;border:1px solid var(--line);box-shadow:0 6px 16px #1a164014}
-#fin .ftabs{flex-wrap:nowrap;overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:5px}#fin .ftabs .fb{flex:1;white-space:nowrap;background:none;padding:10px}#fin .ftabs .fb.on,#fin .ftabs .fb.fp{background:linear-gradient(135deg,color-mix(in srgb,var(--brand) 88%,#fff),color-mix(in srgb,var(--brand) 68%,#000))}
+:is(#fin,#giroMain) .ftabs{flex-wrap:nowrap;overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:5px}:is(#fin,#giroMain) .ftabs .fb{flex:1;white-space:nowrap;background:none;padding:10px}:is(#fin,#giroMain) .ftabs .fb.on,:is(#fin,#giroMain) .ftabs .fb.fp{background:linear-gradient(135deg,color-mix(in srgb,var(--brand) 88%,#fff),color-mix(in srgb,var(--brand) 68%,#000))}
 #finDrawer{backdrop-filter:blur(4px)}#finDrawer nav{width:82%;max-width:320px;padding:0 12px 24px;gap:6px;border-radius:0 28px 28px 0;animation:fdr .3s ease}
 #finDrawer .fdh{margin:0 -12px 6px;padding:calc(34px + env(safe-area-inset-top)) 20px 24px;background:linear-gradient(135deg,color-mix(in srgb,var(--brand) 88%,#fff),color-mix(in srgb,var(--brand) 48%,#000));color:#fff;font-size:22px;border-radius:0 28px 24px 0}
 #finDrawer small{color:var(--ink-soft);font-weight:700;font-size:11px;margin:10px 8px 2px}
@@ -3617,11 +2052,11 @@ document.addEventListener('DOMContentLoaded', () => {
 .fheat .fr{border:0}.heat{margin-top:6px}@keyframes dpop{from{opacity:0;transform:scale(.7)}}
 .still .day{animation:none}
 @media (prefers-reduced-motion:reduce){#fin *,#finNav *,#finDrawer *,#finSheet *{animation:none!important;transition:none!important}}
-#fin header svg{width:20px;height:20px}#fin .fhero .fr{border-bottom:0}
-#fin .w,#finSheet form{zoom:var(--z,1)}#fin header h2,#fin .fc h3{font-size:calc(18px*var(--ti,1))}#fin .fc h3{font-size:calc(14px*var(--ti,1))}
-#fin .fbig{font-size:calc(34px*var(--va,1))}#fin .ft b{font-size:calc(18px*var(--va,1))}#fin .fr b,#fin .fr>span:last-child{font-size:calc(14px*var(--va,1))}
-#fin small,#fin .ft em{font-size:calc(12px*var(--su,1))}#fin .day small{font-size:calc(10px*var(--su,1))}
-#fin .fc,#fin .ft,#fin .fhero{border-radius:var(--rad,20px)}
+#fin header svg{width:20px;height:20px}:is(#fin,#giroMain) .fhero .fr{border-bottom:0}
+#fin .w,#finSheet form{zoom:var(--z,1)}#fin header h2,:is(#fin,#giroMain) .fc h3{font-size:calc(18px*var(--ti,1))}:is(#fin,#giroMain) .fc h3{font-size:calc(14px*var(--ti,1))}
+:is(#fin,#giroMain) .fbig{font-size:calc(34px*var(--va,1))}:is(#fin,#giroMain) .ft b{font-size:calc(18px*var(--va,1))}:is(#fin,#giroMain) .fr b,:is(#fin,#giroMain) .fr>span:last-child{font-size:calc(14px*var(--va,1))}
+#fin small,:is(#fin,#giroMain) .ft em{font-size:calc(12px*var(--su,1))}#fin .day small{font-size:calc(10px*var(--su,1))}
+:is(#fin,#giroMain) .fc,:is(#fin,#giroMain) .ft,:is(#fin,#giroMain) .fhero{border-radius:var(--rad,20px)}
 .noanim #fin *,.noanim #finNav *,.noanim #finSheet *,.noanim #finDrawer *{animation:none!important;transition:none!important}
 .prev{background:var(--bg);border-radius:16px;padding:12px;margin-bottom:8px;border:1px dashed var(--line)}.pv-hero{background:linear-gradient(135deg,var(--brand),color-mix(in srgb,var(--brand) 48%,#000));color:#fff;border-radius:14px;padding:12px}.pv-hero b{display:block;font-size:20px}.pv-row{display:flex;justify-content:space-between;align-items:center;margin-top:8px}.pv-btn,.pv-plus{background:var(--brand);color:var(--hfg,#050505);border-radius:12px;padding:8px 18px;font-weight:800}.pv-plus{border-radius:50%;padding:6px 13px}
 .pv-cal{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}.pv-cal i{font-style:normal;text-align:center;padding:9px 0;border-radius:9px;color:#fff;font-weight:700;font-size:12px}.pv-cal .low{background:var(--cl)}.pv-cal .mid{background:var(--cm)}.pv-cal .high{background:var(--ch)}
@@ -3800,7 +2235,7 @@ const plans=l=>l.map(p=>{const[c,t]=dueInfo(p),k=p.total?'#7C5CFC':'#2F80ED',row
  <div class="finfo">${row('Vencimento','Todo dia '+p.day)}${row(p.total?'Próxima parcela':'Próxima conta',br(due(p)))}${p.total?row('Valor total',R(p.total*p.v))+row('Falta pagar',R((p.total-p.paid)*p.v)):''}</div>
  ${p.total?`<div class="fbar"><i style="width:${p.paid/p.total*100}%;background:${k}"></i></div><small>${p.paid} de ${p.total} pagas</small>`:''}
  <footer><button class="fb" data-a="plan" data-i="${p.id}">Editar</button><button class="fb fgo" data-a="pay" data-i="${p.id}">Pagar</button></footer></details></div>`}).join('');
-document.head.insertAdjacentHTML('beforeend','<style>#fin .fr.fpl{display:block;border-left:4px solid var(--s);padding:4px 0 12px 12px;margin:0 0 16px}#fin .fpl header{display:flex;justify-content:space-between;gap:12px;font-size:18px;margin-bottom:4px;overflow-wrap:anywhere}#fin .ftag{display:inline-block;font-style:normal;font-size:12px;font-weight:700;padding:3px 9px;margin:2px 6px 2px 0;border-radius:99px;color:var(--t);background:color-mix(in srgb,var(--t) 15%,transparent)}#fin .finfo{margin:12px 0;display:grid;gap:8px}#fin .finfo div{display:flex;justify-content:space-between;gap:12px}#fin .finfo span{opacity:.65}#fin .fpl footer{display:flex;gap:10px;margin-top:12px}#fin .fpl footer .fb{flex:1;padding:12px;border-radius:14px;text-align:center;border:1px solid var(--line)}#fin .fpl footer .fgo{flex:2;background:var(--s);border-color:var(--s);color:#fff}.fafter{margin:12px 0;padding:12px;border-radius:14px;background:color-mix(in srgb,#0FAE72 12%,transparent)}</style>');
+document.head.insertAdjacentHTML('beforeend','<style>:is(#fin,#giroMain) .fr.fpl{display:block;border-left:4px solid var(--s);padding:4px 0 12px 12px;margin:0 0 16px}#fin .fpl header{display:flex;justify-content:space-between;gap:12px;font-size:18px;margin-bottom:4px;overflow-wrap:anywhere}#fin .ftag{display:inline-block;font-style:normal;font-size:12px;font-weight:700;padding:3px 9px;margin:2px 6px 2px 0;border-radius:99px;color:var(--t);background:color-mix(in srgb,var(--t) 15%,transparent)}#fin .finfo{margin:12px 0;display:grid;gap:8px}#fin .finfo div{display:flex;justify-content:space-between;gap:12px}#fin .finfo span{opacity:.65}#fin .fpl footer{display:flex;gap:10px;margin-top:12px}#fin .fpl footer .fb{flex:1;padding:12px;border-radius:14px;text-align:center;border:1px solid var(--line)}#fin .fpl footer .fgo{flex:2;background:var(--s);border-color:var(--s);color:#fff}.fafter{margin:12px 0;padding:12px;border-radius:14px;background:color-mix(in srgb,#0FAE72 12%,transparent)}</style>');
 // Cartão do saldo: gráfico por período.
 let hp='1S';
 const HP={'1D':1,'1S':7,'1M':30,'3M':90,'1A':365,'Tudo':0};
@@ -4518,7 +2953,7 @@ V.custom=()=>{const u=ui();
   if(tab==='custom'&&uiDraft&&!confirm('Há alterações não salvas. Descartar?')){e.preventDefault();e.stopImmediatePropagation();return}cur=null},true);
  addEventListener('popstate',()=>{if(cur){cur=null;if(tab==='custom')render()}})}
 document.head.insertAdjacentHTML('beforeend',`<style>
-#fin .fhero.hh{color:var(--hfg)!important;background:linear-gradient(155deg,color-mix(in srgb,var(--brand) 82%,#fff) 0%,var(--brand) 48%,color-mix(in srgb,var(--brand) 72%,#000) 100%)!important;box-shadow:0 18px 34px -10px color-mix(in srgb,var(--brand) 55%,transparent)!important}
+:is(#fin,#giroMain) .fhero.hh{color:var(--hfg)!important;background:linear-gradient(155deg,color-mix(in srgb,var(--brand) 82%,#fff) 0%,var(--brand) 48%,color-mix(in srgb,var(--brand) 72%,#000) 100%)!important;box-shadow:0 18px 34px -10px color-mix(in srgb,var(--brand) 55%,transparent)!important}
 #fin .hh small,#fin .hh .hreal,#fin .hh .hper button,#fin .hh .feye{color:var(--hfg)!important}
 #fin .hh .fbig{color:var(--hfg)!important;-webkit-text-fill-color:var(--hfg)}
 #fin .hh .hper{background:color-mix(in srgb,var(--hfg) 12%,transparent)}
@@ -4645,7 +3080,7 @@ document.head.insertAdjacentHTML('beforeend',`<style>#fin[data-tab=plans] .fhero
 #fin button svg.bi,#finSheet .fp svg,#finSheet button svg.bi{width:18px;height:18px;flex:none}
 #fin button.idel,#finSheet button.idel{flex:0 0 auto;min-width:52px;display:inline-flex;align-items:center;justify-content:center;color:#E24B4B;background:color-mix(in srgb,#E24B4B 10%,transparent);border:0;border-radius:18px}
 #fin button.iedit{display:inline-flex;align-items:center;justify-content:center;gap:7px}
-#fin .fc{border:1px solid color-mix(in srgb,var(--ink) 7%,transparent);box-shadow:0 1px 2px #11151f0a,0 18px 40px -28px #11151f66}
+:is(#fin,#giroMain) .fc{border:1px solid color-mix(in srgb,var(--ink) 7%,transparent);box-shadow:0 1px 2px #11151f0a,0 18px 40px -28px #11151f66}
 #fin button,#finSheet button{transition:transform .35s cubic-bezier(.3,.7,.2,1),filter .35s}
 #fin button:active,#finSheet button:active{transform:scale(.97);filter:brightness(.96)}
 #finSheet>div{animation:sup .55s cubic-bezier(.2,.8,.2,1)}
@@ -5230,6 +3665,31 @@ document.head.insertAdjacentHTML('beforeend',`<style>#onb{position:fixed;inset:0
 function watch(){const u=app.style.display!=='none'&&typeof auth!=='undefined'&&auth&&auth.currentUser?auth.currentUser.uid:null;
  if(u===uid)return;uid=null;mode='fin';tab='home';close();$('#finDrawer').style.display='none';if(u)load(u);show()}
 new MutationObserver(watch).observe(app,{attributes:true,attributeFilter:['style','class']});watch();
+// Venda do Giro na folha compartilhada do Finanças (#finSheet).
+window.giroToast=toast;
+window.giroSheet=function(item){
+ const x={date:todayISO(),...item};
+ const field=(name,label,value,cls)=>`<label>${label}</label><div class="fvalue ${cls}"><span>R$</span><input name="${name}" type="number" step="0.01" min="0.01" inputmode="decimal" placeholder="0,00" aria-label="${label}" required value="${value||''}"></div>`;
+ const body=F('Nome do produto','product',x.product||'','text','required maxlength="80" placeholder="Ex: Tênis Nike 42"')
+  +field('inv','Valor de compra',x.investment,'out')+field('v','Valor de venda',x.revenue,'in')+'<div class="gprev" hidden></div>'
+  +chips('Categoria','c',CATEGORIES.map(c=>[esc(c.name),c.name,c.color]),esc(x.category||''))
+  +F('Data da operação','d',x.date,'date',`required max="${x.date>todayISO()?x.date:todayISO()}"`);
+ sheet(item?'Editar venda':'Nova venda',body,f=>{
+  const inv=cents(f.inv),rev=cents(f.v),product=f.product.trim();
+  if(!(inv>0&&rev>0)||!product||!f.c||!f.d)return false;
+  const entry={type:'trade',product,investment:inv/100,revenue:rev/100,profit:(rev-inv)/100,category:f.c,date:f.d};
+  transactions=item?transactions.map(t=>t.id===item.id?{...t,...entry}:t):[{id:Date.now().toString(),...entry},...transactions];
+  saveTransactions();renderAll();editing=false;close();toast(item?'Alterações salvas':'Venda salva');
+  return false; // já salvo: não regrava os dados do Finanças
+ },item?'<button type="button" class="fb gdel">Excluir</button>':'');
+ const form=document.querySelector('#finSheet form');
+ form.querySelector('.gdel')?.addEventListener('click',()=>{editing=false;close();handleDelete(item.id)});
+ const update=()=>{const inv=cents(form.elements.inv.value),rev=cents(form.elements.v.value),p=form.querySelector('.gprev'),profit=rev-inv;
+  p.hidden=!(inv>0&&rev>0);if(p.hidden)return;p.classList.toggle('neg',profit<0);
+  p.innerHTML=[[profit<0?'Prejuízo':'Lucro',currency(profit/100)],['Rentabilidade',pct(profit/inv*100)],['Margem',pct(profit/rev*100)]].map(([l,v])=>`<span><small>${l}</small><b>${v}</b></span>`).join('')};
+ form.addEventListener('input',update);update();
+};
+
 })();
 </script>
 <div id="updBar" style="display:none;position:fixed;z-index:999;left:12px;right:12px;top:calc(12px + env(safe-area-inset-top));max-width:416px;margin:auto;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:12px 14px;box-shadow:0 8px 30px #0005;align-items:center;justify-content:space-between;gap:10px">
@@ -5374,7 +3834,7 @@ new MutationObserver(build).observe(box,{childList:true});
 <script>
 // Campos de dinheiro: mostram R$ 1.234,56 e mantêm o número puro no campo original, que o resto do app continua lendo.
 (()=>{
-const SEL='#finSheet input[name="v"],#finSheet input[name="lim"],#finSheet input[name="alvo"],#finSheet input[name="got"],#finSheet input[name="lent"],#finSheet input[name="val"],#fin input[data-s="price"],#fin input[data-s="down"],#priceMinInput,#priceMaxInput,#fInvestment,#fRevenue,#fWithdrawAmount,#capitalExtraInput';
+const SEL='#finSheet input[name="v"],#finSheet input[name="lim"],#finSheet input[name="alvo"],#finSheet input[name="got"],#finSheet input[name="lent"],#finSheet input[name="val"],#fin input[data-s="price"],#fin input[data-s="down"],#priceMinInput,#priceMaxInput,#finSheet input[name="inv"],#capitalExtraInput';
 const proto=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value');
 const num=v=>{v=String(v).trim();if(v.includes(','))v=v.replace(/\./g,'').replace(',','.');return v===''||isNaN(+v)?null:+v};
 const fmt=(n,sym)=>n===null?'':(n<0?'-':'')+(sym?'R$ ':'')+Math.abs(n).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -5411,7 +3871,7 @@ new MutationObserver(scan).observe(document.body,{childList:true,subtree:true,ch
 </style>
 <style>
 /* Contas compactas: toque para expandir */
-#fin .fr.fpl{padding:0 0 0 12px;margin:0 0 10px}
+:is(#fin,#giroMain) .fr.fpl{padding:0 0 0 12px;margin:0 0 10px}
 #fin .fpl summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:auto 1fr auto;align-items:center;column-gap:8px;padding:6px 0}
 #fin .fpl summary::-webkit-details-marker{display:none}
 #fin .fpl summary header{grid-column:1/-1;font-size:16px;margin:0}
@@ -5428,9 +3888,9 @@ html[data-theme="dark"][data-bgd="preto"]{--bg:#000000;--surface:#0E0E11;--line:
 /* Acabamento de vidro: reflexo nas bordas e sombra suave */
 :root{--glass:inset 0 1px 0 #fff,inset 0 -1px 0 #1a16400d,0 14px 34px -22px #11151f70}
 html[data-theme="dark"]{--glass:inset 0 1px 0 #ffffff2e,inset 1px 0 0 #ffffff12,inset -1px 0 0 #ffffff0a,inset 0 -1px 0 #ffffff14,0 16px 36px -22px #000}
-#fin .fc,#fin .ft,#fin .fquick i,#fin>.w>header .fb,#finSheet>div,#finDrawer nav{box-shadow:var(--glass)!important}
-html[data-theme="dark"] #fin .fc{border-color:#ffffff17;background-image:linear-gradient(155deg,#ffffff0b,transparent 42%)}
-#fin .fhero{border:1px solid #ffffff26;box-shadow:inset 0 1px 0 #ffffff55,inset 0 -1px 0 #ffffff1f,0 22px 40px -24px #11151fcc}
+:is(#fin,#giroMain) .fc,:is(#fin,#giroMain) .ft,#fin .fquick i,#fin>.w>header .fb,#finSheet>div,#finDrawer nav{box-shadow:var(--glass)!important}
+html[data-theme="dark"] :is(#fin,#giroMain) .fc{border-color:#ffffff17;background-image:linear-gradient(155deg,#ffffff0b,transparent 42%)}
+:is(#fin,#giroMain) .fhero{border:1px solid #ffffff26;box-shadow:inset 0 1px 0 #ffffff55,inset 0 -1px 0 #ffffff1f,0 22px 40px -24px #11151fcc}
 #finNav{background:color-mix(in srgb,var(--surface) 68%,transparent)!important;-webkit-backdrop-filter:blur(22px) saturate(180%);backdrop-filter:blur(22px) saturate(180%);box-shadow:var(--glass)!important;border-color:color-mix(in srgb,var(--ink) 14%,transparent)!important}
 #finNav .nadd{box-shadow:inset 0 1px 0 #ffffff66,0 10px 22px -8px #0009}
 </style>
@@ -5451,8 +3911,8 @@ html[data-theme="dark"] .fring>div>b{color:#fff!important;-webkit-text-fill-colo
 </style>
 <style>
 /* Histórico: filtro só como ícone, sem card */
-#fin .fc.fpanel:not(.open){background:none!important;border:0!important;box-shadow:none!important;padding:0!important;min-height:0!important;backdrop-filter:none!important}
-#fin .fc.fpanel:not(.open)::before,#fin .fc.fpanel:not(.open)::after{display:none!important}
+:is(#fin,#giroMain) .fc.fpanel:not(.open){background:none!important;border:0!important;box-shadow:none!important;padding:0!important;min-height:0!important;backdrop-filter:none!important}
+:is(#fin,#giroMain) .fc.fpanel:not(.open)::before,:is(#fin,#giroMain) .fc.fpanel:not(.open)::after{display:none!important}
 #fin .fpanel .fhead>span{display:none!important}
 #fin .fpanel .fhead{display:flex!important;align-items:center;justify-content:center!important;width:48px!important;height:44px;min-height:0;margin-left:auto!important;padding:0!important;border:1px solid var(--line)!important;border-radius:14px;background:none;color:var(--ink)}
 </style>
@@ -5489,10 +3949,10 @@ body{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
 h1,h2,h3{letter-spacing:-.02em;text-wrap:balance}
 
 /* Valores financeiros alinhados */
-.tabular,.fbig,.sbig,.chip .value,#fin .fr b,#fin .ft b,#fin .hend>b{font-variant-numeric:tabular-nums}
+.tabular,.fbig,.sbig,.chip .value,:is(#fin,#giroMain) .fr b,:is(#fin,#giroMain) .ft b,#fin .hend>b{font-variant-numeric:tabular-nums}
 
 /* Superfícies */
-.card,.chip,#fin .fc,#fin .ft,#fin .hit,#fin .jt{border:1px solid var(--line)}
+.card,.chip,:is(#fin,#giroMain) .fc,:is(#fin,#giroMain) .ft,#fin .hit,#fin .jt{border:1px solid var(--line)}
 
 
 .card,.chip{box-shadow:var(--shadow-card)}
@@ -5526,12 +3986,12 @@ input:not([type=range]):not([type=checkbox]):not([type=radio]):not([type=color])
 
 /* Nova identidade visual das telas principais */
 #fin{background-image:radial-gradient(120% 420px at 50% -80px,color-mix(in srgb,var(--brand) 24%,transparent),transparent 75%);background-repeat:no-repeat}
-#fin .fhero.hh{padding:28px 22px 18px;margin-bottom:18px}
+:is(#fin,#giroMain) .fhero.hh{padding:28px 22px 18px;margin-bottom:18px}
 #fin .hh .fbig{font-size:42px;letter-spacing:-.035em;line-height:1.1}
 #fin .fquick i{border-radius:50%!important;background:var(--brand)!important;color:var(--hfg,#fff)!important;border:0!important;box-shadow:0 10px 18px -10px var(--brand)!important}
-#fin .ft{border:0!important;background:linear-gradient(160deg,color-mix(in srgb,var(--c) 22%,var(--surface)),var(--surface) 75%)!important}
-#fin .fc{border-color:transparent}
-#fin .fc h3{font-weight:800;letter-spacing:-.02em;text-align:left}
+:is(#fin,#giroMain) .ft{border:0!important;background:linear-gradient(160deg,color-mix(in srgb,var(--c) 22%,var(--surface)),var(--surface) 75%)!important}
+:is(#fin,#giroMain) .fc{border-color:transparent}
+:is(#fin,#giroMain) .fc h3{font-weight:800;letter-spacing:-.02em;text-align:left}
 #finNav .nb.on span{display:inline-grid;place-items:center;padding:4px 18px;border-radius:99px;background:var(--brand);color:var(--hfg,#fff)}
 #fin .fb.fp,.auth-btn,.btn-primary{background-image:none}
 </style>
@@ -5571,13 +4031,13 @@ input,select,textarea{background-color:var(--surface-2)}
 #finDrawer .fuser span{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}
 #finDrawer .fuser span small{text-transform:none;letter-spacing:0;display:block;margin:0!important;font-size:11px;font-weight:500;overflow:hidden;text-overflow:ellipsis}
 /* Base neutra: blocos do Início em cinza; a cor de destaque é escolha do usuário */
-#fin .ft{--c:#A1A1AA!important;background:var(--surface)!important;border:1px solid var(--line)!important}
-#fin .ft i{background:var(--surface-3)!important;color:var(--brand)!important}
+:is(#fin,#giroMain) .ft{--c:#A1A1AA!important;background:var(--surface)!important;border:1px solid var(--line)!important}
+:is(#fin,#giroMain) .ft i{background:var(--surface-3)!important;color:var(--brand)!important}
 html[data-neutral] #fin>.w{--brand-glow:transparent}
 html[data-neutral] #fin{background-image:none}
-html[data-neutral] #fin .fhero{background:linear-gradient(160deg,#242424,#161616)!important;color:#F5F5F5!important;border:1px solid var(--line)!important;box-shadow:none!important}
-html[data-neutral] #fin .fhero::before,html[data-neutral] #fin .fhero::after{display:none!important}
-html[data-neutral] #fin .fhero.hh{--hfg:#F5F5F5!important;--hmix:#000000!important}
+html[data-neutral] :is(#fin,#giroMain) .fhero{background:linear-gradient(160deg,#242424,#161616)!important;color:#F5F5F5!important;border:1px solid var(--line)!important;box-shadow:none!important}
+html[data-neutral] :is(#fin,#giroMain) .fhero::before,html[data-neutral] :is(#fin,#giroMain) .fhero::after{display:none!important}
+html[data-neutral] :is(#fin,#giroMain) .fhero.hh{--hfg:#F5F5F5!important;--hmix:#000000!important}
 html[data-neutral] #fin .hchart stop{stop-color:#A1A1AA}
 html[data-neutral] #fin .fquick i{background:var(--surface)!important;color:var(--ink)!important;border:1px solid var(--line)!important;box-shadow:none!important}
 html[data-neutral] #finNav .nadd{box-shadow:none!important}
@@ -5616,8 +4076,8 @@ setTimeout(()=>{build();mark();new MutationObserver(mark).observe(document.query
 <style id="premium">
 html[data-theme="dark"][data-theme][data-bgd]{--bg:#050505;--surface:#111111;--surface2:#191919;--line:#303030;--ink:#F5F5F5;--ink-soft:#A1A1AA}
 html body{background:#050505;color:#F5F5F5}
-html #fin .fc,html .card,html .chip{background:var(--surface)!important;box-shadow:none!important;border-color:#232323!important}
-html #fin .fhero.hh{background:var(--brand)!important;box-shadow:none!important}
+html :is(#fin,#giroMain) .fc,html .card,html .chip{background:var(--surface)!important;box-shadow:none!important;border-color:#232323!important}
+html :is(#fin,#giroMain) .fhero.hh{background:var(--brand)!important;box-shadow:none!important}
 /* Botões: secundário, primário, terciário, destrutivo, ícone e estados */
 html :is(#fin,#finSheet) .fb:not(.fp,.on,.btx){background:#191919;color:#F5F5F5;border:1px solid #303030;box-shadow:none}
 html :is(.fb.fp,.btn-primary,.auth-btn[type="submit"],.confirm-ok){background:var(--brand,#386BFF)!important;color:var(--hfg,#fff)!important;border-color:transparent!important;box-shadow:none!important}
@@ -5685,6 +4145,19 @@ html button:focus-visible{outline:2px solid #386BFF;outline-offset:2px}
 #app .nav-item{color:var(--ink-soft)}#app .nav-item.active{color:var(--ink)}
 #app .nav-item.active .nav-icon-wrap{background:var(--brand);color:var(--hfg,#fff);border-radius:999px;padding:6px 18px}
 #app .nav-center-btn{background:linear-gradient(135deg,color-mix(in srgb,var(--brand) 88%,#fff),color-mix(in srgb,var(--brand) 68%,#000))!important;color:var(--hfg,#fff)!important;border:5px solid var(--bg);border-radius:50%}
+#giroMain{max-width:440px;margin:0 auto;padding:8px 16px 130px;color:var(--ink)}
+#giroMain h4{margin:14px 4px 8px;font-size:13px;color:var(--ink-soft)}
+#giroMain .ft{position:relative}#giroMain .ft b{overflow-wrap:anywhere}#giroMain .fgrid>.ft:last-child:nth-child(odd){grid-column:1/-1}
+#giroMain .ghero{position:relative;padding:20px;border-radius:24px;margin-bottom:4px}#giroMain .ghero .fbig{font-weight:800;overflow-wrap:anywhere}
+#giroMain .ginfo{position:absolute;right:10px;top:10px;width:24px;height:24px;border-radius:50%;border:1px solid var(--line);background:none;color:var(--ink-soft);font-weight:800;cursor:pointer}
+#giroMain .geye{position:absolute;right:44px;top:7px;width:30px;height:30px;border:0;background:none;color:var(--ink-soft);cursor:pointer}.geye svg{width:20px;height:20px}
+#giroMain .fr{display:flex;justify-content:space-between;gap:12px;padding:8px 0}
+#giroMain .gchart{position:relative;height:200px}#giroMain .gmuted{color:var(--ink-soft);font-size:13px}
+#giroMain .gwide{width:100%;margin:8px 0}
+#giroMain .gsale{display:flex;justify-content:space-between;gap:12px;width:100%;padding:12px 0;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);text-align:left;cursor:pointer}
+#giroMain .gsale span{display:grid;gap:2px;min-width:0;overflow-wrap:anywhere}#giroMain .gsale span+span{text-align:right;flex:none}
+#giroMain .gsale small{font-size:12px;color:var(--ink-soft)}#giroMain .pos b{color:#0FAE72}#giroMain .neg b{color:#E24B4B}
+#finSheet .gprev{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px;text-align:center;color:#0FAE72}#finSheet .gprev[hidden]{display:none}#finSheet .gprev.neg{color:#E24B4B}#finSheet .gprev span{display:grid}#finSheet .gprev small{color:var(--ink-soft);font-size:11px}
 </style>
 <style>#app{padding-bottom:calc(120px + env(safe-area-inset-bottom))!important}</style>
 <style>#finDrawer.closing{display:block!important;pointer-events:none;animation:fdrFade .28s ease forwards}#finDrawer.closing nav{animation:fdrOut .28s cubic-bezier(.4,0,.2,1) forwards!important}@keyframes fdrOut{to{transform:translateX(-100%)}}@keyframes fdrFade{to{background-color:transparent;backdrop-filter:blur(0)}}</style>
@@ -5741,11 +4214,11 @@ function bgOf(el){const s=getComputedStyle(el),found=[];
   if(al>.5)found.push(n.slice(0,3).map(v=>f==='color'?v*255:v))});
  return found.length?[0,1,2].map(i=>found.reduce((t,c)=>t+c[i],0)/found.length):null}
 const set=(e,c)=>[e,...e.querySelectorAll('b,small')].forEach(x=>{const v='rgb('+c.join(',')+')';x.style.setProperty('color',v,'important');x.style.setProperty('-webkit-text-fill-color',v,'important')});
-function home(){document.querySelectorAll('#fin .fhero.hh').forEach(h=>{const bg=bgOf(h);if(!bg)return;const l=lum(bg),
+function home(){document.querySelectorAll(':is(#fin,#giroMain) .fhero.hh').forEach(h=>{const bg=bgOf(h);if(!bg)return;const l=lum(bg),
  base=ratio(l,0)>=ratio(l,1)?[0,0,0]:[255,255,255],big=h.querySelector('.fbig'),real=h.querySelector('.hreal b');
  if(big)set(big,base);if(!real)return;const t=real.textContent,num=/\d/.test(t)&&!/^[^\d]*0,00/.test(t);
  set(real,num?pick(bg,/[-−]/.test(t)?0:145):base)})}
-function paint(){home();document.querySelectorAll('#fin .fhero .cst.pos,#fin .fhero .cst.neg,#fin .fhero .fpace.m-in,#fin .fhero .fpace.m-out').forEach(e=>{
+function paint(){home();document.querySelectorAll(':is(#fin,#giroMain) .fhero .cst.pos,:is(#fin,#giroMain) .fhero .cst.neg,:is(#fin,#giroMain) .fhero .fpace.m-in,:is(#fin,#giroMain) .fhero .fpace.m-out').forEach(e=>{
  const bg=bgOf(e.closest('.fhero'));if(!bg)return;
  const color='rgb('+pick(bg,e.matches('.neg,.m-out')?0:145).join(',')+')';
  [e,...e.querySelectorAll('b,small')].forEach(x=>{x.style.setProperty('color',color,'important');x.style.setProperty('-webkit-text-fill-color',color,'important')})})}
@@ -5759,12 +4232,12 @@ later();
 html[data-theme="dark"][data-theme][data-bgd]{--bg:#090A0D!important;--surface:#15171C!important;--surface2:#22252C!important;--line:#262A32!important;--ink:#F1F3F5!important;--ink-soft:#9AA1AC!important;--profit:#42D6A0!important;--withdraw:#E2706E!important;--invest:#D8B46A}
 html[data-theme="dark"][data-theme][data-bgd][data-deep]{--bg:#000!important;--surface:#0E0F12!important;--surface2:#191B20!important;--line:#202329!important}
 html,body{overflow-x:hidden}
-#fin section.fc,#fin .ft,#fin .fhero{border:1px solid var(--line);border-radius:var(--rad,20px);box-shadow:none!important}
-html[data-theme="dark"] body #fin .fhero{--hfg:var(--ink);--hline:var(--brand);--hmix:#000;background:var(--surface)!important;color:var(--ink)!important}
-html[data-theme="dark"] body #fin .fhero::before,html[data-theme="dark"] body #fin .fhero::after,#fin .ft>u{display:none!important}
+:is(#fin,#giroMain) section.fc,:is(#fin,#giroMain) .ft,:is(#fin,#giroMain) .fhero{border:1px solid var(--line);border-radius:var(--rad,20px);box-shadow:none!important}
+html[data-theme="dark"] body :is(#fin,#giroMain) .fhero{--hfg:var(--ink);--hline:var(--brand);--hmix:#000;background:var(--surface)!important;color:var(--ink)!important}
+html[data-theme="dark"] body :is(#fin,#giroMain) .fhero::before,html[data-theme="dark"] body :is(#fin,#giroMain) .fhero::after,:is(#fin,#giroMain) .ft>u{display:none!important}
 html[data-theme="dark"] body #fin .fquick i{background:var(--surface2)!important;border:1px solid var(--line)!important;color:var(--brand)!important;box-shadow:none!important}
-#fin section.fc{padding:16px;margin-bottom:12px}#fin .fgrid{gap:10px}#fin .ft{padding:14px}
-#fin section.fc>h3::before{display:none}
+:is(#fin,#giroMain) section.fc{padding:16px;margin-bottom:12px}:is(#fin,#giroMain) .fgrid{gap:10px}:is(#fin,#giroMain) .ft{padding:14px}
+:is(#fin,#giroMain) section.fc>h3::before{display:none}
 #fin .fb,#finSheet .fb{min-height:46px;border-radius:14px;box-shadow:none}
 #fin input:not([type=checkbox]):not([type=radio]):not([type=color]):not([type=range]),#fin select,#finSheet input:not([type=checkbox]):not([type=radio]):not([type=color]),#finSheet select{min-height:48px;border-radius:14px;background:var(--surface2);border:1px solid var(--line);color:var(--ink);font-size:16px}
 #fin,#finSheet{font-variant-numeric:tabular-nums}
@@ -5776,29 +4249,24 @@ html[data-theme="dark"] body #finNav .nadd{width:52px;height:52px;margin:-18px 6
 
 body.giro #finNav{display:flex!important}body #app .bottom-nav{display:none!important}body:has(.overlay.active) #finNav{display:none!important}
 #app{padding-bottom:calc(120px + env(safe-area-inset-bottom))}
-#giroTabs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:0 16px 12px}
-#giroTabs button{min-height:44px;border-radius:14px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:600 13px inherit}
-#giroTabs [data-g=add]{background:var(--brand);color:#050505}
-html[data-theme="dark"] body #app .hero-card,html[data-theme="dark"] body #fin [class*="goal"].fhero{background:var(--surface)!important;border:1px solid var(--line);box-shadow:none!important;color:var(--ink)}
-#giroResumo .gc{background:var(--surface);border:1px solid var(--line);border-radius:var(--rad,20px);padding:16px;margin:12px 0;color:var(--ink)}
-#giroResumo h3{margin:0 0 8px;font-size:15px}#giroResumo .gr{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid var(--line);font-size:13px}
-#giroResumo .gt{overflow-x:auto}#giroResumo table{width:100%;border-collapse:collapse;font-size:12px;white-space:nowrap}#giroResumo td,#giroResumo th{padding:7px 6px;text-align:right;border-top:1px solid var(--line)}
 html[data-theme="dark"] body #app .hero-card *{color:var(--ink)!important}
 html[data-theme="dark"] body #app #heroLucro{color:var(--ink)!important}
 #app #topGreetingName{display:none!important}
 #app .top-greeting-hi{display:none!important}
-#giroResumo{padding:0 10px}
 </style>
 <script>
-// Giro de Capital usa a barra principal; suas páginas internas viram abas no topo.
-(()=>{const app=document.getElementById('app'),top=app.querySelector('.top-bar'),tabs=document.createElement('div');tabs.id='giroTabs';
- tabs.innerHTML='<button type="button" data-g="overview">Visão geral</button><button type="button" data-g="history">Histórico</button><button type="button" data-g="add">Nova venda</button>';top.insertAdjacentElement('afterend',tabs);
- tabs.addEventListener('click',e=>{const g=e.target.dataset.g;if(g)(g==='add'?app.querySelector('#navCenterAdd'):app.querySelector(`.bottom-nav .nav-item[data-tab="${g}"]`))?.click()});
+// Dentro do Giro de Capital a barra principal vale para o Giro: "Novo" = nova venda, "Histórico" = histórico do Giro.
+(()=>{const app=document.getElementById('app');
  const ver=()=>{const f=document.getElementById('fin');document.body.classList.toggle('giro',getComputedStyle(app).display!=='none'&&(!f||getComputedStyle(f).display==='none'))};
  setTimeout(()=>{const f=document.getElementById('fin');if(f)new MutationObserver(ver).observe(f,{attributes:true,attributeFilter:['style']});ver()},100);
+ document.addEventListener('click',e=>{if(e.target.closest('#finDrawer [data-v="giro"]')){giroView='home';renderAll()}});
  new MutationObserver(ver).observe(app,{attributes:true,attributeFilter:['style','class']});ver();
- document.addEventListener('click',e=>{if(document.body.classList.contains('giro')&&e.target.closest('#finNav [data-a]'))document.querySelector('#finDrawer [data-v="fin"]')?.click()},true);
+ document.addEventListener('click',e=>{const b=document.body.classList.contains('giro')&&e.target.closest('#finNav [data-a]');if(!b)return;
+  const novo=b.dataset.a==='tx';
+  if(novo||b.dataset.v==='an'){e.stopPropagation();e.preventDefault();novo?openAdd('trade'):app.querySelector('.bottom-nav .nav-item[data-tab="history"]').click();return}
+  document.querySelector('#finDrawer [data-v="fin"]')?.click()},true);
 })();
+
 </script>
 </body>
 </html>
