@@ -4350,7 +4350,7 @@ const snap=()=>{if(before)return;before={tab:document.getElementById('fin').data
   roots().forEach(r=>{if(!r.offsetParent&&!r.closest('#fin,#finSheet')?.offsetHeight)return;
    [...r.children].forEach(c=>{if(c.tagName==='HEADER'||old.html.has(c.outerHTML)||c.getAnimations().length)return;
     c.animate([{opacity:.3,translate:'0 6px'},{opacity:1,translate:'0 0'}],{duration:220,easing:ease})})})},0)};
-['click','change'].forEach(t=>document.addEventListener(t,e=>{if(e.target.closest?.('#fin,#finSheet,#finMenu,#cpick'))snap()},true));
+['click','change'].forEach(t=>document.addEventListener(t,e=>{if(e.target.closest?.('#fin,#finSheet,#finMenu,#cpick')&&!e.target.closest('.mdet'))snap()},true));
 })();
 </script>
 <style>#finDrawer .moved{display:none!important}</style>
@@ -4372,6 +4372,6 @@ const snap=()=>{if(before)return;before={tab:document.getElementById('fin').data
 #finDrawer .fuser{position:sticky;bottom:0;background:var(--bg-2,var(--surface))!important}
 </style>
 <style>#fin .paytitle{margin:18px 4px 10px;font-size:15px}#fin .paynew{width:100%;margin-bottom:8px}#fin .payacts{display:flex;gap:8px;margin-top:10px}#fin .payacts .fb{flex:1}#finDrawer [data-v="loan"]{display:none!important}</style>
-<style>#fin .pmes{background:color-mix(in srgb,var(--ink) 6%,transparent);border:1px solid var(--line);border-radius:16px;padding:2px 14px;margin-top:12px}#fin .pmes .fr:last-child{border:0}#fin .mdet summary{cursor:pointer;list-style:none;min-height:36px}#fin .mdet summary::-webkit-details-marker{display:none}#fin .mdet .pmes{margin:4px 0 12px}</style>
+<style>#fin .pmes{background:color-mix(in srgb,var(--ink) 6%,transparent);border:1px solid var(--line);border-radius:16px;padding:2px 14px;margin-top:12px}#fin .pmes .fr:last-child{border:0}#fin .mdet summary{cursor:pointer;list-style:none;min-height:36px}#fin .mdet summary::-webkit-details-marker{display:none}#fin .mdet .pmes{margin:4px 0 12px}#fin .mdet{display:flow-root}#fin .mdet summary.hbar{margin:0;padding:5px 0}#fin .mdet summary:active{scale:1}</style>
 </body>
 </html>
