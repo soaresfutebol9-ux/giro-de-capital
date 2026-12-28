@@ -1619,12 +1619,14 @@ async function handleAuthedUser(user){
         // Primeira vez dessa conta: aproveita dados que já existiam neste aparelho
         // de antes de existir login (guardados sob as chaves antigas, sem uid).
         isFirstLogin = true;
+        const meu = localStorage.getItem('giroCapitalTransactions') && !localStorage.getItem('giroLegadoDono') && confirm('Há dados antigos sem dono neste aparelho. Trazer para ' + auth.currentUser.email + '?');
+        if (meu) localStorage.setItem('giroLegadoDono', auth.currentUser.uid);
         try {
-          const legacyRaw = localStorage.getItem('giroCapitalTransactions');
+          const legacyRaw = meu ? localStorage.getItem('giroCapitalTransactions') : null;
           transactions = legacyRaw ? JSON.parse(legacyRaw) : [];
         } catch (e) { transactions = []; }
         try {
-          const legacyCatRaw = localStorage.getItem('giroCapitalCategories');
+          const legacyCatRaw = meu ? localStorage.getItem('giroCapitalCategories') : null;
           const parsed = legacyCatRaw ? JSON.parse(legacyCatRaw) : null;
           CATEGORIES = (Array.isArray(parsed) && parsed.length && parsed.some(c => c && c.name === OUTROS_NAME))
             ? parsed
@@ -1632,7 +1634,7 @@ async function handleAuthedUser(user){
         } catch (e) { CATEGORIES = DEFAULT_CATEGORIES.map(c => ({ ...c })); }
         capitalExtra = parseFloat(localStorage.getItem('giroCapitalExtra')) || 0;
         try {
-          const legacyHistRaw = localStorage.getItem('giroCapitalExtraHistory');
+          const legacyHistRaw = meu ? localStorage.getItem('giroCapitalExtraHistory') : null;
           capitalExtraHistory = legacyHistRaw ? JSON.parse(legacyHistRaw) : [];
         } catch (e) { capitalExtraHistory = []; }
         if (!capitalExtraHistory.length && capitalExtra > 0){
@@ -2185,7 +2187,7 @@ function deleteAllTx(){const n=D.tx.length;if(!n){alert('Não há lançamentos p
   try{bkSave(JSON.stringify(D),`antes_de_apagar_historico_${today()}.json`)}catch(e){console.error(e);alert('Não foi possível gerar a cópia de segurança. Nada foi apagado.');return}
   // Impede que a sincronização dos empréstimos recrie os lançamentos apagados.
   (D.plans||[]).filter(p=>p.loan).forEach(p=>{p.prev=true;if(p.folha)p.corte=p.fim??p.paid});
-  D.tx=[];delete D.accts;delete D.ownLog;delete D.impLog;delete D.dists;D.wipedAt=Date.now();
+  D.tx=[];delete D.accts;delete D.ownLog;delete D.impLog;delete D.dists;delete D.contas;delete D.lotes;imp=[];hold();D.wipedAt=Date.now();
   (D.rec||[]).forEach(r=>{if(r.lent)r.old=1});(D.benMov||[]).forEach(m=>delete m.tx);
   apagar(confK());apagar(key()+'_antes');remarcar();close();save();toast('Histórico apagado')}
 // Proteção dos dados: falhas de gravação e de envio aparecem na tela.
@@ -2201,10 +2203,9 @@ function enviarNuvem(){if(!currentUserDocRef||!D)return;const n=++envio,falhou=(
  if(navigator.onLine===false)aviso('Sem internet. A alteração ficou neste aparelho e será enviada depois.');
  try{const ref=currentUserDocRef,u=uid;
    // Antes de enviar, confere se o histórico foi apagado em outro aparelho.
-   ref.get({source:'server'}).then(snap=>{if(n!==envio||uid!==u)return;const c=snap.exists&&snap.data().finance;
-    if(c&&(c.wipedAt||0)>(D.wipedAt||0)){adotarNuvem(c);return}
-    // mergeFields troca o campo inteiro: o que você apagou também some da nuvem.
-    return ref.set({finance:JSON.parse(JSON.stringify(D))},{mergeFields:['finance']}).then(()=>{if(n===envio){apagar(pendK());if(!avisoFixo)aviso('')}})}).catch(falhou)}catch(e){console.error(e);falhou()}}
+   ref.firestore.runTransaction(t=>t.get(ref).then(snap=>{if(n!==envio||uid!==u)return 0;const c=snap.exists&&snap.data().finance;
+    if(c&&(c.wipedAt||0)>(D.wipedAt||0))return c;
+    t.set(ref,{finance:JSON.parse(JSON.stringify(D))},{mergeFields:['finance']})})).then(c=>{if(n!==envio||uid!==u)return;if(c)return adotarNuvem(c);apagar(pendK());if(!avisoFixo)aviso('')}).catch(falhou)}catch(e){console.error(e);falhou()}}
 // Um apagamento mais recente vence; fora isso, vence a gravação mais nova.
 const maisNovo=(c,d)=>(c.wipedAt||0)!==(d.wipedAt||0)?(c.wipedAt||0)>(d.wipedAt||0):c.at>d.at;
 function adotarNuvem(c){const copia=JSON.stringify(D);D=c;guardar(key(),JSON.stringify(D));apagar(pendK());apagar(confK());apagar(key()+'_antes');remarcar();render();
@@ -2218,7 +2219,7 @@ function protegerConflito(nuvem){if(!lido(pendK())||!(nuvem.at>D.at)||(nuvem.wip
  const u=uid;avisoFixo=true;aviso('A nuvem tinha uma versão mais nova que a deste aparelho, que tinha alterações não enviadas. Guardei uma cópia: toque para revisar.',()=>{if(u!==uid)return;
   if(confirm('Trocar os dados atuais pela cópia deste aparelho? O que só existe na versão da nuvem será substituído.')){try{const w=D.wipedAt;D=JSON.parse(lido(confK()));D.wipedAt=w;avisoFixo=false;aviso('');save()}catch(e){alert('Não foi possível ler a cópia.')}}})}
 window.addEventListener('online',()=>{if(uid&&lido(pendK()))enviarNuvem()});
-async function load(u){uid=u;D=fresh();try{D=JSON.parse(localStorage.getItem(key()))||D}catch(e){}let pre=false;try{pre=syncLoans()}catch(e){console.error(e)}render();
+async function load(u){if(u!==uid){imp=[];BK=null;dist=null;keep=false;uid=u;try{meta=JSON.parse(localStorage.getItem(mk()))||{}}catch(e){meta={}}}D=fresh();try{D=JSON.parse(localStorage.getItem(key()))||D}catch(e){}let pre=false;try{pre=syncLoans()}catch(e){console.error(e)}render();
  try{const s=await currentUserDocRef.get(),c=s.exists&&s.data().finance;if(c&&uid===u)protegerConflito(c);if(c&&uid===u&&maisNovo(c,D)){D=c;guardar(key(),JSON.stringify(D));remarcar();render()}else if(uid===u&&(lido(pendK())||(c&&(D.wipedAt||0)>(c.wipedAt||0))))enviarNuvem();if(uid===u){const fixed=fixLoans(),posted=autoPost(),linked=syncLoans();if(fixed||posted||linked||pre)save()}}catch(e){}}
 const kept=()=>(D.goals||[]).reduce((s,g)=>s+g.v,0);
 const cat=i=>D.cats.find(c=>c.id===i)||{n:'Outros',c:'#999'};
@@ -3600,7 +3601,7 @@ const date=s=>{s=String(s);let m=s.match(/(?<!\d)(\d{4})([-\/.])(\d{1,2})\2(\d{1
   m=s.match(/(?<!\d)(\d{1,2})([\/.-])(\d{1,2})\2(\d{4}|\d{2})(?!\d)/);return m?dataReal(m[4].length===2?'20'+m[4]:m[4],m[3],m[1]):''};
 let semData=0;
 function parse(txt){const out=[],add=(d,v,desc,tipo)=>{if(!d&&v&&!/^\s*saldo\b/i.test(desc))semData++;if(d&&v&&!/^\s*saldo\b/i.test(desc))out.push({d,t:v<0?'out':'in',v:Math.abs(v),desc:desc.trim().slice(0,140),tipo:/transf|pix|ted|doc/i.test(tipo+desc)?'Transferência':v<0?'Saída':'Recebimento'})};
- if(/<STMTTRN>/i.test(txt))txt.split(/<STMTTRN>/i).slice(1).forEach(b=>{const g=k=>(b.match(new RegExp('<'+k+'>([^<\\r\\n]*)','i'))||[])[1]||'';add(date(g('DTPOSTED')),num(g('TRNAMT').replace(',','.')),[g('NAME'),g('MEMO')].filter(Boolean).join(' - '),g('TRNTYPE'))});
+ if(/<STMTTRN>/i.test(txt))txt.split(/<STMTTRN>/i).slice(1).forEach(b=>{const g=k=>(b.match(new RegExp('<'+k+'>([^<\\r\\n]*)','i'))||[])[1]||'';const n=out.length;add(date(g('DTPOSTED')),num(g('TRNAMT').replace(',','.')),[g('NAME'),g('MEMO')].filter(Boolean).join(' - '),g('TRNTYPE'));if(out.length>n&&g('FITID'))out[n].extId=g('FITID')});
  else{const first=txt.split('\n').slice(0,15).join('\n'),sep=[';','\t',','].sort((a,b)=>first.split(b).length-first.split(a).length)[0];
   const rows=txt.split(/\r?\n/).map(l=>{const c=[''];let q=false;for(const ch of l){if(ch==='"')q=!q;else if(ch===sep&&!q)c.push('');else c[c.length-1]+=ch}return c});
   const h=rows.findIndex(r=>r.some(c=>/^\s*(data|date)/i.test(c))&&r.some(c=>/valor|amount|cr[ée]dito|d[ée]bito/i.test(c)));if(h<0)return out;
@@ -3707,9 +3708,26 @@ document.addEventListener('change',e=>{const el=e.target.closest('#fin [data-if]
 const sig=x=>x.t+x.d+x.v.toFixed(2);
 // Lançamentos já salvos + itens representados por uma distribuição que ainda está no Histórico.
 function seenSigs(){const lotes=new Set(D.tx.map(x=>x.lote).filter(Boolean));
-  return D.tx.filter(x=>!x.folha&&!x.lote).map(x=>({s:sig(x),bank:x.bank,acct:x.acct})).concat((D.impLog||[]).filter(o=>lotes.has(o.lote)).map(o=>({s:o.s,bank:o.bank,acct:o.acct})))}
+  return D.tx.filter(x=>!x.folha&&!x.lote).map(x=>({s:sig(x),bank:x.bank,acct:x.acct,extId:x.extId,desc:x.desc})).concat((D.impLog||[]).filter(o=>lotes.has(o.lote)).map(o=>({s:o.s,bank:o.bank,acct:o.acct})))}
 const mesmaConta=(a,b)=>(!a.bank||!b.bank||a.bank===b.bank)&&(!a.acct||!b.acct||a.acct===b.acct);
-const jaVisto=(seen,x)=>seen.findIndex(o=>o&&o.s===sig(x)&&mesmaConta(o,x));
+const jaVisto=(seen,x)=>seen.findIndex(o=>o&&mesmaConta(o,x)&&(o.extId&&x.extId?o.extId===x.extId&&o.s[0]===x.t:o.s===sig(x)&&(!o.desc||!x.desc||billNorm(o.desc)===billNorm(x.desc))));
+const contaId=x=>x.bank?'b:'+billNorm(x.bank)+'|'+String(x.acct||'').replace(/\W/g,''):'';
+function delEscopo(campo,v,nome){const l=D.tx.filter(x=>x[campo]===v),v2=l.filter(x=>refOf(x)||x.jur).length;
+ if(!confirm(`Excluir ${l.length} lançamentos de ${nome}?${v2?` ${v2} estão ligados a parcelas ou empréstimos.`:''} Um backup será baixado.`))return;
+ bkSave(JSON.stringify(D),`antes_de_excluir_${today()}.json`);
+ const lotes=new Set(l.map(x=>x.lote).filter(Boolean));D.dists=(D.dists||[]).filter(o=>!lotes.has(o.id));
+ if(campo==='accountId')D.impLog=(D.impLog||[]).filter(o=>contaId(o)!==v);
+ l.forEach(x=>{const f=refOf(x);if(f)revert(f)});D.tx=D.tx.filter(x=>x[campo]!==v);
+ if(campo==='accountId'){const c=D.contas?.[v];if(c){delete D.accts?.[c.banco+'|'+c.conta];delete D.contas[v]}imp=imp.filter(x=>contaId(x)!==v);hold()}
+ Object.keys(D.lotes||{}).forEach(k=>{if(!D.tx.some(x=>x.importBatchId===k))delete D.lotes[k]});
+ D.wipedAt=Date.now();remarcar();save()}
+V.contas=()=>{const n=f=>D.tx.filter(f).length,b=(c,v,t,q)=>`<div class="fr"><span>${esc(t)}<small>${q} lançamentos</small></span><button class="fb" data-del="${c}" data-v="${esc(v)}" data-n="${esc(t)}">Excluir</button></div>`;
+ const seen={};let dup=0;D.tx.forEach(x=>{const k=(x.accountId||'')+(x.extId||sig(x)+billNorm(x.desc));seen[k]?dup++:seen[k]=1});
+ return card('Contas',Object.values(D.contas||{}).map(c=>b('accountId',c.id,[c.banco,c.conta,c.titular].filter(Boolean).join(' · '),n(x=>x.accountId===c.id))).join(''))
+ +card('Importações',Object.values(D.lotes||{}).map(o=>b('importBatchId',o.id,new Date(o.at).toLocaleString('pt-BR')+' · '+o.contas.map(i=>D.contas?.[i]?.banco).join(', '),n(x=>x.importBatchId===o.id))+`<small>${o.add} adicionados, ${o.dup} duplicados, ${o.ign} ignorados</small>`).join(''))
+ +card('Diagnóstico',[['Conta identificada',n(x=>x.accountId)],['Importados sem conta',n(x=>x.impAt&&!x.accountId&&!isAj(x))],['Manuais ou sem origem',n(x=>!x.impAt&&!x.accountId&&!x.lote&&!isAj(x))],['Possíveis duplicados',dup],['Ajustes de saldo',n(isAj)],['De distribuições',n(x=>x.lote)]].map(([t,q])=>`<div class="fr"><span>${t}</span><b>${q}</b></div>`).join(''))};
+document.addEventListener('click',e=>{const el=e.target.closest('#fin [data-del]');if(el)delEscopo(el.dataset.del,el.dataset.v,el.dataset.n)});
+$('#finDrawer nav').insertAdjacentHTML('beforeend','<button class="fb" data-a="tab" data-v="contas"><span>Contas e importações</span></button>');
 // Recalcula "já lançado" e os vínculos da importação pendente. Não apaga itens.
 function remarcar(){if(!imp.length){try{imp=JSON.parse(localStorage.getItem(ik()))||[]}catch(e){imp=[]}}if(!imp.length)return;
   const seen=seenSigs();imp.forEach(x=>{
@@ -3718,10 +3736,10 @@ function remarcar(){if(!imp.length){try{imp=JSON.parse(localStorage.getItem(ik()
     if(!x.dup||x.hist===false)return;const k=jaVisto(seen,x);
     if(k>=0)seen[k]=null;else{x.dup=x.hist=false;x.use=!x.unsure}});
   hold()}
-function impSave(){ensureCats();imp.forEach(x=>{if(x.own&&!x.c)x.c=ownCat(x.t)});if(!D.tx.length)delete D.accts;const impAt=new Date().toISOString(),dias=imp.filter(x=>x.use&&x.c).map(x=>x.d).sort(),fim=(meta.blocks||[]).map(b=>b.to).concat(dias).filter(Boolean).sort().pop()||today(),tinha=D.tx.length,ok=imp.filter(x=>x.use&&x.c),novos=[];let delta=0;ok.forEach(x=>{const nid=id();novos.push([nid,x]);D.tx.push({id:nid,impAt,t:x.t,v:x.v,c:x.c,d:x.d,desc:x.desc,...(x.pay?{pay:x.pay}:{}),...(x.own?{own:1}:{}),...(x.src?{src:x.src}:{}),...(x.bank?{bank:x.bank}:{}),...(x.acct?{acct:x.acct}:{}),...(x.estorno?{estorno:1}:{}),...(x.lote?{est:1,lote:x.lote}:{})});delta+=x.t==='in'?x.v:-x.v});
+function impSave(){ensureCats();imp.forEach(x=>{if(x.own&&!x.c)x.c=ownCat(x.t)});if(!D.tx.length)delete D.accts;const impAt=new Date().toISOString(),dias=imp.filter(x=>x.use&&x.c).map(x=>x.d).sort(),fim=(meta.blocks||[]).map(b=>b.to).concat(dias).filter(Boolean).sort().pop()||today(),tinha=D.tx.length,ok=imp.filter(x=>x.use&&x.c),novos=[],lt=id(),cs=[...new Set(ok.map(contaId).filter(Boolean))],aj={impAt,importBatchId:lt,...(cs.length===1&&ok.every(contaId)?{accountId:cs[0]}:{})};D.contas=D.contas||{};ok.forEach(x=>{const c=contaId(x);if(c)D.contas[c]={titular:meta.owner||'',...D.contas[c],id:c,banco:x.bank,conta:x.acct||''}});if(ok.length)(D.lotes=D.lotes||{})[lt]={id:lt,at:impAt,contas:cs,add:ok.length,dup:imp.filter(x=>x.dup).length,ign:imp.filter(x=>!x.use&&!x.dup).length};let delta=0;ok.forEach(x=>{const nid=id();novos.push([nid,x]);D.tx.push({id:nid,impAt,t:x.t,v:x.v,c:x.c,d:x.d,desc:x.desc,...(x.pay?{pay:x.pay}:{}),...(x.own?{own:1}:{}),...(x.src?{src:x.src}:{}),...(x.bank?{bank:x.bank}:{}),...(x.acct?{acct:x.acct}:{}),...(x.extId?{extId:x.extId}:{}),...(contaId(x)?{accountId:contaId(x)}:{}),importBatchId:lt,...(x.estorno?{estorno:1}:{}),...(x.lote?{est:1,lote:x.lote}:{})});delta+=x.t==='in'?x.v:-x.v});
  novos.forEach(([nid,x])=>{const n=D.tx.find(t=>t.id===nid);if(!n.own||n.link)return;
   let c=linkList(n,2).filter(y=>y.own&&!y.link);if(x.ref){const r=D.tx.find(t=>t.id===x.ref);if(r){r.own=1;c=[r]}}
-  if(c.length===1)setLink(n,c[0])});D.ownLog=(D.ownLog||[]).filter(o=>!imp.some(x=>x.log===o.id)).concat(imp.filter(x=>x.own&&!x.use&&!x.par&&!x.dup).map(x=>({id:id(),t:x.t,v:x.v,d:x.d})));if(!meta.adj&&(meta.blocks||[]).some(b=>b.end!=null&&b.to))D.accts=saldosNovos(meta.blocks);if(meta.adj&&!semSaldoDe(saldosNovos(meta.blocks)).length){const ac=saldosNovos(meta.blocks);D.accts=ac;moveBal(somaContas(ac)-balAte(fim),'Ajuste pelo saldo dos extratos',{d:fim,impAt});meta.adj=false}else if(meta.use&&meta.end!=null){moveBal(meta.end-balAte(fim),'Ajuste pelo saldo do extrato',{d:fim,impAt});meta.use=false}else if(keep&&tinha)moveBal(-delta,'Ajuste para manter o saldo',{d:dias[0]||today(),impAt});const per=histPeriodo();if(per){meta.hist=per;try{localStorage.setItem(mk(),JSON.stringify(meta))}catch(e){}}imp=imp.filter(x=>x.use&&!x.c);page=0;hold();save()}
+  if(c.length===1)setLink(n,c[0])});D.ownLog=(D.ownLog||[]).filter(o=>!imp.some(x=>x.log===o.id)).concat(imp.filter(x=>x.own&&!x.use&&!x.par&&!x.dup).map(x=>({id:id(),t:x.t,v:x.v,d:x.d})));if(!meta.adj&&(meta.blocks||[]).some(b=>b.end!=null&&b.to))D.accts=saldosNovos(meta.blocks);if(meta.adj&&!semSaldoDe(saldosNovos(meta.blocks)).length){const ac=saldosNovos(meta.blocks);D.accts=ac;moveBal(somaContas(ac)-balAte(fim),'Ajuste pelo saldo dos extratos',{d:fim,...aj});meta.adj=false}else if(meta.use&&meta.end!=null){moveBal(meta.end-balAte(fim),'Ajuste pelo saldo do extrato',{d:fim,...aj});meta.use=false}else if(keep&&tinha)moveBal(-delta,'Ajuste para manter o saldo',{d:dias[0]||today(),...aj});const per=histPeriodo();if(per){meta.hist=per;try{localStorage.setItem(mk(),JSON.stringify(meta))}catch(e){}}imp=imp.filter(x=>x.use&&!x.c);page=0;hold();save()}
 const toCents=v=>Math.round(v*100);
 const semCategoria=t=>imp.filter(x=>x.t===t&&x.use&&!x.c&&!x.own&&!x.dup&&!x.lote);
 const brl=c=>(c/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
@@ -3740,6 +3758,12 @@ function splitByDay(cents,dias){const n=dias.length;let antes=0;
   return dias.map((d,i)=>{const ate=Math.floor(cents*(i+1)/n),v=ate-antes;antes=ate;return{d,v}}).filter(o=>o.v>0)}
 const lancar=(lote,sides,dias)=>LADOS.flatMap(([t])=>Object.entries(sides[t]?.v||{}).flatMap(([c,cents])=>splitByDay(cents,dias).map(o=>(
   {t,c,v:o.v/100,d:o.d,desc:`Estimativa de ${mlab(o.d.slice(0,7))}`,lote}))));
+// Mesmos percentuais em cada conta; fecha em centavos por conta e por categoria.
+function porConta(lote,sides,itens,dias){const g={};itens.forEach(x=>{const k=contaId(x),o=g[k]||(g[k]={bank:x.bank,acct:x.acct,in:0,out:0});o[x.t]+=Math.round(x.v*100)});
+  return LADOS.flatMap(([t])=>{if(!sides[t])return[];const resto={...sides[t].v};
+    return Object.values(g).flatMap(o=>{const alvo=o[t];if(!alvo)return[];const tot=Object.values(resto).reduce((a,b)=>a+b,0),l=Object.entries(resto).map(([c,v])=>[c,Math.floor(alvo*v/tot),alvo*v/tot%1]);
+      let falta=alvo-l.reduce((a,x)=>a+x[1],0);l.sort((a,b)=>b[2]-a[2]).forEach(x=>{if(falta>0){x[1]++;falta--}resto[x[0]]-=x[1]});
+      return lancar(lote,{[t]:{v:Object.fromEntries(l)}},dias).map(x=>({...x,...(o.bank?{bank:o.bank}:{}),...(o.acct?{acct:o.acct}:{})}))})})}
 // Exige soma exata. vals = {in:{idCategoria:centavos}, out:{...}}; lado zerado continua pendente.
 function validar(vals,totais){const sides={};
   for(const[t,nome]of LADOS){const v=Object.fromEntries(Object.entries(vals[t]||{}).filter(p=>p[1]>0)),s=Object.values(v).reduce((a,b)=>a+b,0);
@@ -3760,16 +3784,16 @@ function applyDist(vals){ensureCats();const per=histPeriodo(),dias=diasElegiveis
   const usados=LADOS.flatMap(([t])=>sides[t]?semCategoria(t):[]),vivos=new Set(D.tx.map(x=>x.lote).filter(Boolean)),log=(D.impLog||[]).filter(o=>vivos.has(o.lote));
   const feitos=new Set(log.map(o=>o.s)),repetidos=usados.filter(x=>feitos.has(sig(x)));
   if(repetidos.length){repetidos.forEach(x=>{x.dup=x.hist=true;x.use=false});hold();render();throw Error(repetidos.length+' lançamento(s) já estavam em uma distribuição salva e foram desmarcados. Confira e tente de novo.')}
-  meta.hist=per;const lote=id();D.impLog=log.concat(usados.map(x=>({lote,s:sig(x)})));
+  meta.hist=per;const lote=id();D.impLog=log.concat(usados.map(x=>({lote,s:sig(x),bank:x.bank,acct:x.acct,extId:x.extId,desc:x.desc})));
   D.dists=(D.dists||[]).filter(o=>vivos.has(o.id)).concat({id:lote,at:new Date().toISOString(),...per,sides});
-  imp=imp.filter(x=>!usados.includes(x)).concat(lancar(lote,sides,dias).map(x=>({...x,use:true})));impSave()}
+  imp=imp.filter(x=>!usados.includes(x)).concat(porConta(lote,sides,usados,dias).map(x=>({...x,use:true})));impSave()}
 // Recalcular substitui os lançamentos do mesmo lote: nada é somado de novo e o saldo não muda.
 function replaceDist(lote,vals){const old=distList().find(o=>o.id===lote);if(!old)throw Error('Essa distribuição não existe mais.');
   const dias=diasElegiveis(old);if(!dias.length)throw Error('Não há dias elegíveis neste período.');
   const totais={in:old.sides.in?.total||0,out:old.sides.out?.total||0},sides=validar(vals,totais);
   if(LADOS.some(([t])=>totais[t]&&!sides[t]))throw Error('Ao recalcular, distribua todo o valor que já estava lançado.');
-  const impAt=D.tx.find(x=>x.lote===lote)?.impAt;
-  D.tx=D.tx.filter(x=>x.lote!==lote).concat(lancar(lote,sides,dias).map(x=>({id:id(),...(impAt?{impAt}:{}),...x,est:1})));
+  const o0=D.tx.find(x=>x.lote===lote),impAt=o0?.impAt,ib=o0?.importBatchId;
+  D.tx=D.tx.filter(x=>x.lote!==lote).concat(porConta(lote,sides,D.tx.filter(x=>x.lote===lote),dias).map(x=>({id:id(),...(contaId(x)?{accountId:contaId(x)}:{}),...(impAt?{impAt}:{}),...(ib?{importBatchId:ib}:{}),...x,est:1})));
   D.dists=(D.dists||[]).filter(o=>o.id!==lote).concat({...old,sides});save()}
 let dist=null;
 // Percentuais que somam 100% fecham o total exato (maiores restos recebem o centavo).
