@@ -2140,13 +2140,14 @@ function syncFolha(){const t=today(),old=D.tx.filter(x=>x.folha),gen=[];let rest
    if(rest.some(x=>x.ref?.p===p.id&&x.ref.n===1&&x.d.startsWith(m)))continue;
    const b={v:p.v,d:due({next:m,day:p.day}),desc:`Consignado ${p.n} (${k}/${p.total})`,folha:{p:p.id,k,m}},i='cf_'+p.id+'_'+k;
    gen.push({id:i+'_in',t:'in',c:sal,...b},{id:i+'_out',t:'out',c:div,...b,fix:1,ref:{p:p.id,k:0,n:0}})}});
- D.tx=rest.concat(gen);
- return ch||JSON.stringify(old)!==JSON.stringify(gen)}
+ const vivos=gen.filter(g=>!D.skip?.[g.id]);D.tx=rest.concat(vivos);
+ return ch||JSON.stringify(old)!==JSON.stringify(vivos)}
+const pular=x=>{const k=x.folha?x.id:x.ref?.p&&x.ref.p+'|'+x.d.slice(0,7);if(k)(D.skip=D.skip||{})[k]=1};
 function payLoans(){const ym=today().slice(0,7);let ch=false;
  (D.plans||[]).filter(p=>p.loan&&!p.folha).forEach(p=>{
   if(!p.prev){p.prev=true;ch=true}
   D.tx.forEach(x=>{if(x.ref?.p===p.id&&x.ref.auto&&x.d.startsWith(ym)&&x.v!==p.v){x.v=p.v;ch=true}});
-  if(p.paid<p.total&&p.next<=ym){p.next=ym;planMonth(p,p,true);ch=true}});
+  if(p.paid<p.total&&p.next<=ym&&!D.skip?.[p.id+'|'+ym]){p.next=ym;planMonth(p,p,true);ch=true}});
  return ch}
 function syncLoans(){try{if(!localStorage.getItem(key()+'_antes'))localStorage.setItem(key()+'_antes',JSON.stringify(D))}catch(e){}
  let ch=relink();ch=payLoans()||ch;ch=syncFolha()||ch;const loans=(D.plans||[]).filter(p=>p.loan&&p.got>0),ids=new Set(loans.map(p=>p.id)),n0=D.tx.length;
@@ -2176,7 +2177,7 @@ function deleteTx(i,label){const x=D.tx.find(t=>t.id===i);if(!x)return;
   if(isCofre(x)&&!valid(D.tx.filter(t=>t!==x)))return;
   const r=refOf(x),ask=r?'Este lançamento é o pagamento de uma parcela ou conta. Ao excluir, o valor volta ao saldo e ela fica pendente de novo. Continuar?':x.jur?'Este é um empréstimo da aba Juros. Os recebimentos dele também serão excluídos. Continuar?':'Excluir lançamento?';
   if(!confirm((label?label+'\n\n':'')+ask))return;
-  if(r)revert(r);D.tx=D.tx.filter(t=>t!==x);remarcar();close();save()}
+  pular(x);if(r)revert(r);D.tx=D.tx.filter(t=>t!==x);D.wipedAt=Date.now();remarcar();close();save()}
 function deleteLastTx(){const x=D.tx.slice().sort(ord)[0];if(!x){alert('Não há lançamentos para excluir.');return}
   deleteTx(x.id,`Último lançamento: ${x.desc||cat(x.c).n}, ${br(x.d)}, ${x.t==='in'?'+':'-'} ${x.v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'})}`)}
 // Apaga todos os lançamentos. Parcelas, contas, cartões e categorias continuam como estão.
@@ -2186,7 +2187,8 @@ function deleteAllTx(){const n=D.tx.length;if(!n){alert('Não há lançamentos p
   if(typed.trim().toUpperCase()!=='APAGAR'){alert('Nada foi apagado.');return}
   try{bkSave(JSON.stringify(D),`antes_de_apagar_historico_${today()}.json`)}catch(e){console.error(e);alert('Não foi possível gerar a cópia de segurança. Nada foi apagado.');return}
   // Impede que a sincronização dos empréstimos recrie os lançamentos apagados.
-  (D.plans||[]).filter(p=>p.loan).forEach(p=>{p.prev=true;if(p.folha)p.corte=p.fim??p.paid});
+  (D.plans||[]).filter(p=>p.loan).forEach(p=>{p.prev=true;if(p.folha)p.corte=p.fim??p.paid;else(D.skip=D.skip||{})[p.id+'|'+today().slice(0,7)]=1});
+  meta={};apagar(mk());
   D.tx=[];delete D.accts;delete D.ownLog;delete D.impLog;delete D.dists;delete D.contas;delete D.lotes;imp=[];hold();D.wipedAt=Date.now();
   (D.rec||[]).forEach(r=>{if(r.lent)r.old=1});(D.benMov||[]).forEach(m=>delete m.tx);
   apagar(confK());apagar(key()+'_antes');remarcar();close();save();toast('Histórico apagado')}
@@ -3717,7 +3719,7 @@ function delEscopo(campo,v,nome){const l=D.tx.filter(x=>x[campo]===v),v2=l.filte
  bkSave(JSON.stringify(D),`antes_de_excluir_${today()}.json`);
  const lotes=new Set(l.map(x=>x.lote).filter(Boolean));D.dists=(D.dists||[]).filter(o=>!lotes.has(o.id));
  if(campo==='accountId')D.impLog=(D.impLog||[]).filter(o=>contaId(o)!==v);
- l.forEach(x=>{const f=refOf(x);if(f)revert(f)});D.tx=D.tx.filter(x=>x[campo]!==v);
+ l.forEach(x=>{pular(x);const f=refOf(x);if(f)revert(f)});D.tx=D.tx.filter(x=>x[campo]!==v);
  if(campo==='accountId'){const c=D.contas?.[v];if(c){delete D.accts?.[c.banco+'|'+c.conta];delete D.contas[v]}imp=imp.filter(x=>contaId(x)!==v);hold()}
  Object.keys(D.lotes||{}).forEach(k=>{if(!D.tx.some(x=>x.importBatchId===k))delete D.lotes[k]});
  D.wipedAt=Date.now();remarcar();save()}
@@ -3725,6 +3727,7 @@ V.contas=()=>{const n=f=>D.tx.filter(f).length,b=(c,v,t,q)=>`<div class="fr"><sp
  const seen={};let dup=0;D.tx.forEach(x=>{const k=(x.accountId||'')+(x.extId||sig(x)+billNorm(x.desc));seen[k]?dup++:seen[k]=1});
  return card('Contas',Object.values(D.contas||{}).map(c=>b('accountId',c.id,[c.banco,c.conta,c.titular].filter(Boolean).join(' · '),n(x=>x.accountId===c.id))).join(''))
  +card('Importações',Object.values(D.lotes||{}).map(o=>b('importBatchId',o.id,new Date(o.at).toLocaleString('pt-BR')+' · '+o.contas.map(i=>D.contas?.[i]?.banco).join(', '),n(x=>x.importBatchId===o.id))+`<small>${o.add} adicionados, ${o.dup} duplicados, ${o.ign} ignorados</small>`).join(''))
+ +card('Histórico por origem',[['Extratos',x=>x.impAt&&!x.lote&&!isAj(x)&&!x.folha],['Distribuições',x=>x.lote],['Consignado automático',x=>x.folha],['Parcelas automáticas',x=>!x.folha&&x.ref?.auto],['Ajustes de saldo',isAj],['Manuais e outros',x=>!x.impAt&&!x.lote&&!x.folha&&!x.ref?.auto&&!isAj(x)]].map(([t,f])=>{const l=D.tx.filter(f),v=k=>R(l.filter(x=>x.t===k).reduce((a,x)=>a+Math.round(x.v*100),0)/100);return`<div class="fr"><span>${t}<small>${l.length} lançamentos</small></span><b>+ ${v('in')}<br>− ${v('out')}</b></div>`}).join(''))
  +card('Diagnóstico',[['Conta identificada',n(x=>x.accountId)],['Importados sem conta',n(x=>x.impAt&&!x.accountId&&!isAj(x))],['Manuais ou sem origem',n(x=>!x.impAt&&!x.accountId&&!x.lote&&!isAj(x))],['Possíveis duplicados',dup],['Ajustes de saldo',n(isAj)],['De distribuições',n(x=>x.lote)]].map(([t,q])=>`<div class="fr"><span>${t}</span><b>${q}</b></div>`).join(''))};
 document.addEventListener('click',e=>{const el=e.target.closest('#fin [data-del]');if(el)delEscopo(el.dataset.del,el.dataset.v,el.dataset.n)});
 $('#finDrawer nav').insertAdjacentHTML('beforeend','<button class="fb" data-a="tab" data-v="contas"><span>Contas e importações</span></button>');
@@ -3736,10 +3739,14 @@ function remarcar(){if(!imp.length){try{imp=JSON.parse(localStorage.getItem(ik()
     if(!x.dup||x.hist===false)return;const k=jaVisto(seen,x);
     if(k>=0)seen[k]=null;else{x.dup=x.hist=false;x.use=!x.unsure}});
   hold()}
-function impSave(){ensureCats();imp.forEach(x=>{if(x.own&&!x.c)x.c=ownCat(x.t)});if(!D.tx.length)delete D.accts;const impAt=new Date().toISOString(),dias=imp.filter(x=>x.use&&x.c).map(x=>x.d).sort(),fim=(meta.blocks||[]).map(b=>b.to).concat(dias).filter(Boolean).sort().pop()||today(),tinha=D.tx.length,ok=imp.filter(x=>x.use&&x.c),novos=[],lt=id(),cs=[...new Set(ok.map(contaId).filter(Boolean))],aj={impAt,importBatchId:lt,...(cs.length===1&&ok.every(contaId)?{accountId:cs[0]}:{})};D.contas=D.contas||{};ok.forEach(x=>{const c=contaId(x);if(c)D.contas[c]={titular:meta.owner||'',...D.contas[c],id:c,banco:x.bank,conta:x.acct||''}});if(ok.length)(D.lotes=D.lotes||{})[lt]={id:lt,at:impAt,contas:cs,add:ok.length,dup:imp.filter(x=>x.dup).length,ign:imp.filter(x=>!x.use&&!x.dup).length};let delta=0;ok.forEach(x=>{const nid=id();novos.push([nid,x]);D.tx.push({id:nid,impAt,t:x.t,v:x.v,c:x.c,d:x.d,desc:x.desc,...(x.pay?{pay:x.pay}:{}),...(x.own?{own:1}:{}),...(x.src?{src:x.src}:{}),...(x.bank?{bank:x.bank}:{}),...(x.acct?{acct:x.acct}:{}),...(x.extId?{extId:x.extId}:{}),...(contaId(x)?{accountId:contaId(x)}:{}),importBatchId:lt,...(x.estorno?{estorno:1}:{}),...(x.lote?{est:1,lote:x.lote}:{})});delta+=x.t==='in'?x.v:-x.v});
+function impSave(){const antes=JSON.stringify(D),metaAntes=JSON.stringify(meta);ensureCats();imp.forEach(x=>{if(x.own&&!x.c)x.c=ownCat(x.t)});if(!D.tx.length)delete D.accts;const impAt=new Date().toISOString(),dias=imp.filter(x=>x.use&&x.c).map(x=>x.d).sort(),fim=(meta.blocks||[]).map(b=>b.to).concat(dias).filter(Boolean).sort().pop()||today(),tinha=D.tx.length,ok=imp.filter(x=>x.use&&x.c),novos=[],lt=id(),cs=[...new Set(ok.map(contaId).filter(Boolean))],aj={impAt,importBatchId:lt,...(cs.length===1&&ok.every(contaId)?{accountId:cs[0]}:{})};D.contas=D.contas||{};ok.forEach(x=>{const c=contaId(x);if(c)D.contas[c]={titular:meta.owner||'',...D.contas[c],id:c,banco:x.bank,conta:x.acct||''}});if(ok.length)(D.lotes=D.lotes||{})[lt]={id:lt,at:impAt,contas:cs,add:ok.length,dup:imp.filter(x=>x.dup).length,ign:imp.filter(x=>!x.use&&!x.dup).length};let delta=0;ok.forEach(x=>{const nid=id();novos.push([nid,x]);D.tx.push({id:nid,impAt,t:x.t,v:x.v,c:x.c,d:x.d,desc:x.desc,...(x.pay?{pay:x.pay}:{}),...(x.own?{own:1}:{}),...(x.src?{src:x.src}:{}),...(x.bank?{bank:x.bank}:{}),...(x.acct?{acct:x.acct}:{}),...(x.extId?{extId:x.extId}:{}),...(contaId(x)?{accountId:contaId(x)}:{}),importBatchId:lt,...(x.estorno?{estorno:1}:{}),...(x.lote?{est:1,lote:x.lote}:{})});delta+=x.t==='in'?x.v:-x.v});
  novos.forEach(([nid,x])=>{const n=D.tx.find(t=>t.id===nid);if(!n.own||n.link)return;
   let c=linkList(n,2).filter(y=>y.own&&!y.link);if(x.ref){const r=D.tx.find(t=>t.id===x.ref);if(r){r.own=1;c=[r]}}
-  if(c.length===1)setLink(n,c[0])});D.ownLog=(D.ownLog||[]).filter(o=>!imp.some(x=>x.log===o.id)).concat(imp.filter(x=>x.own&&!x.use&&!x.par&&!x.dup).map(x=>({id:id(),t:x.t,v:x.v,d:x.d})));if(!meta.adj&&(meta.blocks||[]).some(b=>b.end!=null&&b.to))D.accts=saldosNovos(meta.blocks);if(meta.adj&&!semSaldoDe(saldosNovos(meta.blocks)).length){const ac=saldosNovos(meta.blocks);D.accts=ac;moveBal(somaContas(ac)-balAte(fim),'Ajuste pelo saldo dos extratos',{d:fim,...aj});meta.adj=false}else if(meta.use&&meta.end!=null){moveBal(meta.end-balAte(fim),'Ajuste pelo saldo do extrato',{d:fim,...aj});meta.use=false}else if(keep&&tinha)moveBal(-delta,'Ajuste para manter o saldo',{d:dias[0]||today(),...aj});const per=histPeriodo();if(per){meta.hist=per;try{localStorage.setItem(mk(),JSON.stringify(meta))}catch(e){}}imp=imp.filter(x=>x.use&&!x.c);page=0;hold();save()}
+  if(c.length===1)setLink(n,c[0])});D.ownLog=(D.ownLog||[]).filter(o=>!imp.some(x=>x.log===o.id)).concat(imp.filter(x=>x.own&&!x.use&&!x.par&&!x.dup).map(x=>({id:id(),t:x.t,v:x.v,d:x.d})));if(!meta.adj&&(meta.blocks||[]).some(b=>b.end!=null&&b.to))D.accts=saldosNovos(meta.blocks);if(meta.adj&&!semSaldoDe(saldosNovos(meta.blocks)).length){const ac=saldosNovos(meta.blocks);D.accts=ac;moveBal(somaContas(ac)-balAte(fim),'Ajuste pelo saldo dos extratos',{d:fim,...aj});meta.adj=false}else if(meta.use&&meta.end!=null){moveBal(meta.end-balAte(fim),'Ajuste pelo saldo do extrato',{d:fim,...aj});meta.use=false}else if(keep&&tinha)moveBal(-delta,'Ajuste para manter o saldo',{d:dias[0]||today(),...aj});const per=histPeriodo();if(per){meta.hist=per;try{localStorage.setItem(mk(),JSON.stringify(meta))}catch(e){}}D.tx=jClean(D.tx);syncPlans();syncLoans();
+  const tot=l=>['in','out'].map(t=>{const q=l.filter(x=>x.t===t);return q.length+' / '+brl(q.reduce((a,x)=>a+Math.round(x.v*100),0))}),
+   esp=tot(ok),gr=tot(D.tx.filter(x=>x.importBatchId===lt&&!isAj(x)));
+  if(esp.join()!==gr.join()){D=JSON.parse(antes);meta=JSON.parse(metaAntes);alert(`Nada foi gravado: a prévia não confere.\nEntradas: ${esp[0]} na prévia, ${gr[0]} na gravação.\nSaídas: ${esp[1]} na prévia, ${gr[1]} na gravação.`);render();return}
+  imp=imp.filter(x=>x.use&&!x.c);page=0;hold();save();alert(`Gravado e conferido.\nEntradas: ${gr[0]}\nSaídas: ${gr[1]}`)}
 const toCents=v=>Math.round(v*100);
 const semCategoria=t=>imp.filter(x=>x.t===t&&x.use&&!x.c&&!x.own&&!x.dup&&!x.lote);
 const brl=c=>(c/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
