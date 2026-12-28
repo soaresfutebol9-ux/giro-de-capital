@@ -2170,7 +2170,7 @@ function dropPlan(i){const p=D.plans.find(y=>y.id===i);if(!p)return false;
  const msg=p.loan?'Este registro está vinculado ao empréstimo "'+p.n+'". Ao continuar, você também excluirá o empréstimo, a entrada no Histórico e as parcelas já lançadas. Deseja realmente continuar?':'Excluir "'+p.n+'"? As cobranças futuras deixam de existir. Os pagamentos já feitos continuam no Histórico.';
  if(!confirm(msg))return false;
  D.plans=D.plans.filter(y=>y.id!==i);
- if(p.loan)D.tx=D.tx.filter(x=>x.loan!==i&&(p.folha||x.ref?.p!==i));else D.tx.forEach(x=>{if(x.ref?.p===i){delete x.ref;delete x.fix}});
+ if(p.loan)D.tx=D.tx.filter(x=>x.loan!==i&&(p.folha||x.ref?.p!==i||x.impAt));else D.tx.forEach(x=>{if(x.ref?.p===i){delete x.ref;delete x.fix}});
  return true}
 // Exclui um lançamento respeitando os vínculos (empréstimo, parcela, fatura, cofrinho).
 function deleteTx(i,label){const x=D.tx.find(t=>t.id===i);if(!x)return;
@@ -2243,7 +2243,7 @@ function ring(parts,center){const l=parts.filter(p=>p.v>0),tot=l.reduce((s,p)=>s
   return`<circle cx="120" cy="120" r="100" fill="none" stroke-width="${w}" stroke-linecap="round" class="rarc" style="stroke:${p.c};animation-delay:${k*Math.min(90,600/l.length)}ms" stroke-dasharray="${dash} ${C-dash}" stroke-dashoffset="${-off}"/>`}).join('');
  return`<div style="position:relative;width:100%;max-width:250px;margin:8px auto 16px"><svg viewBox="0 0 240 240" style="display:block;width:100%;transform:rotate(-90deg)" aria-hidden="true">${arcs}</svg><div style="position:absolute;inset:40px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center">${center}</div></div>`}
 const ringText=(label,v,extra='')=>`<small style="opacity:.6">${label}</small><b style="font-size:25px;margin-top:4px">${R(v)}</b>${extra}`;
-function pie(list,t,income,noChart){const tot=sum(list);if(!tot)return card('',empty(t==='out'?'Sem saídas no período':'Sem entradas no período','M12 3a9 9 0 109 9h-9z M16 3.5A9 9 0 0120.500 8H16z')+`<button class="fb fp fwide" data-a="tx" data-v="${t}">Adicionar ${t==='out'?'saída':'entrada'}</button>`);
+function pie(list,t,income,noChart,total){const tot=total??sum(list);if(!tot)return card('',empty(t==='out'?'Sem saídas no período':'Sem entradas no período','M12 3a9 9 0 109 9h-9z M16 3.5A9 9 0 0120.500 8H16z')+`<button class="fb fp fwide" data-a="tx" data-v="${t}">Adicionar ${t==='out'?'saída':'entrada'}</button>`);
  let acc=0;const g=D.cats.filter(c=>c.t===t).map(c=>({c,v:sum(list.filter(x=>x.c===c.id))})).filter(x=>x.v).sort((a,b)=>b.v-a.v);
  const stops=g.map(x=>{const a=acc;acc+=x.v/tot*100;return`${x.c.c} ${a}% ${acc}%`}).join();
  return card(noChart?`<span class="m-${t}">${R(tot)}</span>`:'',(noChart?'':ring(g.map(x=>({c:x.c.c,v:x.v})),ringText(t==='out'?'Saídas no período':'Entradas no período',tot)))+(noChart?g:[]).map(x=>`<div class="fr"><span><i class="fdot" style="background:${x.c.c}"></i>${esc(x.c.n)}${income?`<small>${Math.round(x.v/income*100)}% do que recebeu</small>`:''}</span><span class="m-${t}" style="text-align:right;margin-left:auto;white-space:nowrap">${R(x.v)}<small>${Math.round(x.v/tot*100)}%</small></span></div>`).join(''))}
@@ -2409,7 +2409,7 @@ function txSheet(t,i,draft){if(D.tx.find(y=>y.id===i)?.folha)return alert('Este 
  sheet(i?'Editar lançamento':x.t==='in'?'Nova entrada':'Nova saída',(i?'':`<div class="fkind">${[['out','Saída'],['in','Entrada']].map(([k,n])=>`<button type="button" class="fb ${x.t===k?'on '+k:''}" data-kind="${k}" aria-pressed="${x.t===k}">${n}</button>`).join('')}</div>`)+`<div class="fvalue ${x.t}"><span>R$</span><input name="v" type="number" step="0.01" min="0" inputmode="decimal" placeholder="0,00" aria-label="Valor" required value="${x.v||''}"></div>`+chips('Categoria','c',formCats(x,!i).map(c=>[c.id,c.n,c.c]),x.c)+(x.t==='out'?'<div class="fout">'+chips('Pagamento','pay',['Pix','Débito','Dinheiro',...(!i&&cardOn()?['Crédito']:[])].map(p=>[p,p]).concat(i?[]:L('ben').filter(b=>b.ativo&&bSaldo(b)>0).map(b=>['ben:'+b.id,b.n+' ('+R(bSaldo(b))+')'])),x.pay)+'</div>':'')+chips('Natureza','nat',[['inc','Receita ou gasto'],['own','Transferência entre minhas contas']],x.own?'own':'inc')+(i?S('Vincular a (se for transferência)','lk',[['','Sem vínculo'],...linkList(x).map(y=>[y.id,br(y.d)+' · '+(y.t==='in'?'+ ':'− ')+R(y.v)+' · '+(y.own?'transferência':'receita')+' · '+(y.desc||'')])],x.link||x.origem||''):'')+F('Descrição (origem do dinheiro)','desc',x.desc||'')+F('Data','d',x.d,'date',`required max="${today()}"`)+F('Hora','h',i?x.h||'':x.h||new Date().toTimeString().slice(0,5),'time')+(x.t==='out'&&!i&&cardOn()?'<div class="fcredit">'+(L('cards').length>1?chips('Qual cartão?','card',L('cards').map(c=>[c.id,c.n]),L('cards')[0].id):'')+F('Parcelas','num',1,'number','min="1" step="1"')+'</div>':''),
  f=>{const d=f,n={...x,...d,v:+f.v,id:i||id()};if(n.nat==='own'){ensureCats();if(!n.c)n.c=ownCat(D.cats.find(c=>c.id===x.c)?.t||x.t);if(String(n.pay).startsWith('ben:')||n.pay==='Crédito'){alert('Transferência não usa benefício nem cartão.');return false}}if(!(n.v>0))return false;const kind=D.cats.find(c=>c.id===n.c);if(!kind){alert('Escolha uma categoria.');return false}n.t=kind.t;if(x.loan){const p=D.plans.find(y=>y.id===x.loan);if(n.t!=='in'){alert('A entrada de um empréstimo precisa continuar como entrada.');return false}if(p)p.got=n.v}if(n.t==='in'){delete n.pay;delete n.fix;delete n.ref;delete n.card;delete n.num}if(!i&&n.t==='out'&&n.pay==='Crédito')return buyOnCard(n);if(n.t==='out'&&String(n.pay).startsWith('ben:'))return benPay(n,kind);delete n.card;delete n.num;if(n.t==='out'&&i&&!x.ref?.b&&!linkedPlan(x)?.total&&(x.fix||linkedPlan(x)))setFixed(n,x,false,true);D.tx=D.tx.filter(y=>y.id!==n.id).concat(n);applyNat(n)},i?btn('deltx',refOf(x)?'Desfazer pagamento':'Excluir',i):'')}
 function planSheet(i){const p=D.plans.find(y=>y.id===i),ym=today().slice(0,7);
- sheet(p?'Editar':'Parcelamento ou conta fixa',F('Nome','n',p?.n||'','text','required')+S('Categoria','c',D.cats.filter(c=>c.t==='out').map(c=>[c.id,c.n]),p?.c)+F('Valor da parcela','v',p?.v,'number','required')+F('Parcelas ou conta fixa','total',p?.total??'','number','required step="1"')+F('Já pagas','paid',p?.paid??0,'number','step="1"')+F('Dia','day',p?.day||'','number','required min="1" max="31" step="1"')+`<input type="hidden" name="m" value="${p?.start>ym?p.start:ym}"><input type="hidden" name="dn" value="${p&&p.next>ym&&!(p.start>ym)?'1':'0'}">`,
+ sheet(p?'Editar':'Parcelamento ou conta fixa',F('Nome','n',p?.n||'','text','required')+S('Categoria','c',D.cats.filter(c=>c.t==='out').map(c=>[c.id,c.n]),p?.c)+F('Valor da parcela','v',p?.v,'number','required')+F('Parcelas ou conta fixa','total',p?.total??'','number','required step="1"')+F('Já pagas','paid',p?.paid??0,'number','step="1"')+F('Dia','day',p?.day||'','number','required min="1" max="31" step="1"')+`<label style="grid-column:1/-1">${p?.paid?'Próximo pagamento em':'Primeira parcela em'}</label><select name="m" style="grid-column:1/-1">${[...new Set([...Array(13).keys()].map(k=>addM(ym,k)).concat(p?.start>ym?p.start:ym))].sort().map(m=>`<option value="${m}" ${m===(p?.start>ym?p.start:ym)?'selected':''}>${new Date(m+'-15T12:00').toLocaleDateString('pt-BR',{month:'long',year:'numeric'})}</option>`).join('')}</select><input type="hidden" name="dn" value="${p&&p.next>ym&&!(p.start>ym)?'1':'0'}">`,
  f=>{const n={...p,id:i||id(),n:f.n,c:f.c,v:+f.v,total:Math.floor(+f.total),paid:Math.floor(+f.paid),day:Math.min(31,Math.max(1,Math.floor(+f.day))),next:f.m>ym?f.m:p&&p.next<ym&&f.dn==='0'?p.next:addM(ym,+f.dn),start:f.m>ym?f.m:''};if(!(n.v>0)||(n.total&&n.paid>n.total))return false;planMonth(n,p,!n.start&&f.dn==='1');D.plans=D.plans.filter(y=>y.id!==n.id).concat(n)},p?btn('quit','Quitar',i)+btn('delplan','Excluir',i):'')}
 function catsSheet(){mode='fin';tab='cats';show();render()}
 function catSheet(i,t){const c=D.cats.find(y=>y.id===i)||{t,n:'',c:COL[D.cats.length%10]};
@@ -2555,11 +2555,8 @@ V.health=()=>{const ym=today().slice(0,7),first=D.tx.map(x=>x.d.slice(0,7)).sort
   barras=(l,total)=>l.map(o=>`<div class="hscat"><div><span><em style="background:${/^#[0-9a-f]{3,8}$/i.test(o.c)?o.c:'var(--c)'}"></em>${esc(o.n)}</span><b>${R(o.v)}</b></div><div class="hsbar"><u style="width:${total?o.v/total*100:0}%"></u></div><small>${total?pct(o.v/total):'0%'}</small></div>`).join(''),
   colunas=(l,rotulo)=>`<div class="hscols" role="img" aria-label="${rotulo}">${l.map(x=>`<div><span>${x.b.map(([v,c])=>`<i style="height:${Math.max(v>0?3:0,v/x.max*100)}%;background:${c}"></i>`).join('')}</span><small>${x.m.slice(5)}/${x.m.slice(2,4)}</small></div>`).join('')}</div>`;
 
-  // Previsão: parte do que está livre hoje e soma mês a mês.
-  const media=Math.round(avg(H.map(x=>x.vari))*100)/100,dp=dispParts(),
-  livre=dp.saldo+resumo(ym).prev-dp.pend-dp.reserva-Math.max(0,media-varOf(gasta(ym)));
-  let saldo=livre;
-  const F=[1,2,3,4,5,6].map(k=>{const m=addM(ym,k),got=planInc(m),fixed=fixedOf(m),res=rawSave(m);saldo+=got-fixed-media-res;return{m,got,fixed,res,saldo}});
+  // Previsão: cada mês começa do zero (renda média - compromissos do mês - meta).
+  const rm=mediaRenda().total,F=[1,2,3,4,5,6].map(k=>{const m=addM(ym,k),fixed=fixedOf(m),res=L('mgoals').length?saveRaw(m):rm*(D.target??30)/100;return{m,got:rm,fixed,res,saldo:rm-fixed-res}});
 
   // Comprometimento mensal
   const ativos=D.plans.filter(p=>(!p.total||p.paid<p.total)&&!(p.start>ym)),soma=l=>tot(l.map(p=>p.v)),
@@ -2569,7 +2566,7 @@ V.health=()=>{const ym=today().slice(0,7),first=D.tx.map(x=>x.d.slice(0,7)).sort
 
   // Análise e alertas (sem repetir valores das outras áreas)
   const bad=[],good=[],L1=H[H.length-1],L2=H[H.length-2],neg=F.find(x=>x.saldo<0),atraso=D.late?.[ym]||0;
-  if(neg)bad.push([3,`A previsão fica negativa a partir de ${mlab(neg.m)}.`]);
+  if(neg)bad.push([3,`Em ${mlab(neg.m)}, contas e meta passam da renda média.`]);
   if(atraso)bad.push([3,`${atraso} ${atraso>1?'contas ficaram':'conta ficou'} em atraso neste mês.`]);
   if(uso>.5)bad.push([2,'Os compromissos passam de metade da renda.']);
   if(L2){const antes=new Map(grupos(L2.o).map(o=>[o.n,o.v]));
@@ -2587,13 +2584,10 @@ V.health=()=>{const ym=today().slice(0,7),first=D.tx.map(x=>x.d.slice(0,7)).sort
   dif=agora!=null&&antes!=null?agora-antes:null,um=v=>v.toFixed(1).replace('.',','),
   nNeg=H.slice(-3).filter(x=>sum(recebe(x.m))<x.out).length,atr=H.slice(-3).filter(x=>D.late?.[x.m]).length,
   diag=sec('diag','M3 12h4l3-8 4 16 3-8h4','Diagnóstico geral',
-   `<div class="hsnota"><div class="hsring" style="background:conic-gradient(${cor} ${nota(h)||0}%,var(--line) 0)"><div><b>${nota(h)==null?'-':(h.preliminar?'≈':'')+nota(h)}</b></div></div><div><strong style="color:${cor}">${nome}${nota(h)!=null&&h.cob<HS.coberturaPlena?' (parcial)':''}</strong><small>${!h?'Registre movimentações para avaliar.':(h.parcial?'Preliminar, só o mês atual.':`Últimos 3 meses completos, ${h.n} com dados.`+(h.preliminar?' Preliminar.':''))+` Cobertura: ${h.cob}%.`}</small></div></div>`
-   +(dif!=null?line('Frente aos 3 meses anteriores',Math.abs(dif)<3?'estável':(dif>0?'melhora de ':'piora de ')+Math.abs(dif)):'')
-   +(mes!=null?line('Mês atual<small>parcial, fora da média</small>',mes):'')
-   +(nNeg>1?`<p class="hsmsg aviso">Recorrente: despesas acima das receitas em ${nNeg} meses.</p>`:'')+(atr>1?`<p class="hsmsg aviso">Recorrente: atrasos em ${atr} meses.</p>`:'')
-   +mais('hsn','Evolução mensal da nota',colunas(notas,'Nota por mês, média móvel de 3 meses')+'<small>Média móvel de 3 meses. A evolução não inclui a dívida futura nem as contas vencidas hoje.</small>'+notas.filter(x=>x.b.length).map(x=>line(mlab(x.m),x.b[0][0])).join('')+'<small>Faixas: 80+ Sólida, 65 a 79 Estável, 50 a 64 Em atenção, 35 a 49 Frágil, abaixo de 35 Desequilibrada.</small>'))
-   +(h?h.dims.map(d=>`<section class="fc hs" style="--c:${d.cor}"><h3>${d.nome}</h3>${line(d.pts==null?'Não avaliado':'Pontuação',d.pts==null?'-':um(d.pts)+' / '+d.max)}<div class="hsbar"><u style="width:${d.pts==null?0:d.pts/d.max*100}%"></u></div>`
-     +mais('hsx'+d.k,'Indicadores e melhorias',d.itens.map(i=>line(`${i.nome}: ${i.txt}<small>${i.max-i.pts>.05?`Perdeu ${um(i.max-i.pts)}. ${i.dica}`:'Sem perda de pontos.'}</small>`,um(i.pts)+'/'+um(i.max))).join('')+(d.faltam.length?`<p><small>Sem dados: ${d.faltam.join(', ')}. ${d.pts==null?'Esta dimensão não entra na nota.':'O peso foi redistribuído.'}</small></p>`:''))+'</section>').join(''):'');
+   `<div class="hsnota"><div class="hsring" style="background:conic-gradient(${cor} ${nota(h)||0}%,var(--line) 0)"><div><b>${nota(h)??'-'}</b></div></div><div><strong style="color:${cor}">${nome}</strong><small>${!h?'Registre movimentações para avaliar.':[h.parcial?'Só o mês atual':mes!=null?'Este mês: '+mes:'',dif==null||Math.abs(dif)<3?'':(dif>0?'↑ ':'↓ ')+Math.abs(dif)].filter(Boolean).join(' · ')}</small></div></div>`
+   
+   +(nNeg>1?`<p class="hsmsg aviso">Despesas acima das receitas em ${nNeg} meses.</p>`:'')+(atr>1?`<p class="hsmsg aviso">Atrasos em ${atr} meses.</p>`:'')
+   +mais('hsn','Evolução mensal','<div style="display:flex;justify-content:space-between;text-align:center;padding-top:10px">'+notas.map(x=>`<div><b style="display:block;font-size:18px;color:${x.b.length?x.b[0][1]:'var(--ink-soft)'}">${x.b.length?x.b[0][0]:'-'}</b><small>${x.m.slice(5)}/${x.m.slice(2,4)}</small></div>`).join('')+'</div>'));
 
   // 2. Receitas e despesas
   const meses=[...new Set([...H.map(x=>x.m),ym])],sm=meses.includes(hmes)?hmes:ym,ent=recebe(sm),sai=gasta(sm),te=sum(ent),ts=sum(sai),
@@ -2622,8 +2616,8 @@ V.health=()=>{const ym=today().slice(0,7),first=D.tx.map(x=>x.d.slice(0,7)).sort
 
   // 6. Previsão
   const mf=Math.max(1,...F.map(x=>Math.abs(x.saldo))),
-  prev=F.map(x=>`<details class="mdet" data-f="f${x.m}"${sopen['f'+x.m]?' open':''}><summary class="hbar"><span>${mlab(x.m)}</span><i><u style="width:${Math.abs(x.saldo)/mf*100}%;background:${x.saldo<0?'var(--withdraw)':'var(--c)'}"></u></i><b>${money(x.saldo)}</b></summary><div class="pmes">`+line('Receitas',R(x.got))+line('Compromissos',R(x.fixed))+line('Despesas do dia a dia',R(media))+line('Reserva para metas',R(x.res))+'</div></details>').join('')
-   +`<small>Saldo livre acumulado, já descontada a reserva. ${H.length?'As despesas usam a média dos meses completos.':'Sem meses completos, as despesas do dia a dia ainda não entram.'}</small>`;
+  prev=F.map(x=>`<details class="mdet" data-f="f${x.m}"${sopen['f'+x.m]?' open':''}><summary class="hbar"><span>${mlab(x.m)}</span><i><u style="width:${Math.abs(x.saldo)/mf*100}%;background:${x.saldo<0?'var(--withdraw)':'var(--c)'}"></u></i><b>${money(x.saldo)}</b></summary><div class="pmes">`+line('Receitas',R(x.got))+line('Compromissos',R(x.fixed))+line('Reserva para metas',R(x.res))+'</div></details>').join('')
+   +'<small>Disponível em cada mês, sem somar sobras.</small>';
 
   return diag+sec('fluxo','M7 17V5M4 8l3-3 3 3M17 7v12M14 16l3 3 3-3','Receitas e despesas',fluxo)
    +sec('comp','M4 6h16v13H4zM4 10h16M8 15h3','Comprometimento financeiro',compromisso+recorrente)
@@ -2979,7 +2973,15 @@ const daysIn=m=>new Date(+m.slice(0,4),+m.slice(5),0).getDate();
 const expected=()=>predicted(today().slice(0,7));
 const prever=(m,outras,media)=>{const fix=incomeOf(m).fix,s=salPrev(m),o=Math.max(media,outras),f=folhaNoMes(m);return s?Math.max(s,fix)+o+f:Math.max(refInc(),fix+o)+f};
 const planInc=m=>m<=today().slice(0,7)?baseInc(m):prever(m,extraIn(m),extraAvg());
-const dailyOf=m=>m===today().slice(0,7)?Math.max(0,disp()+varOf(of('out',today(),today())))/daysLeft():Math.max(0,planInc(m)*(100-savePct(m))/100-fixedOf(m))/daysIn(m);
+const dailyOf=m=>m===today().slice(0,7)?Math.max(0,disp()+varOf(of('out',today(),today())))/daysLeft():Math.max(0,(projecao(m).l.at(-1)?.ant||0)+planInc(m)*(100-savePct(m))/100-fixedOf(m))/daysIn(m);
+// Saldo projetado na conta. O que sobra (ou falta) passa para o mês seguinte; o Cofrinho já está fora do saldo.
+function projecao(ate){const ym=today().slice(0,7),first=D.tx.map(x=>x.d.slice(0,7)).sort()[0]||ym,
+ vari=m=>varOf(gastos(D.tx.filter(x=>x.d.startsWith(m)))),
+ H=[6,5,4,3,2,1].map(k=>addM(ym,-k)).filter(m=>m>=first),
+ media=H.length?Math.round(H.reduce((s,m)=>s+vari(m),0)/H.length*100)/100:0,dp=dispParts(),l=[];
+ let saldo=dp.saldo+resumo(ym).prev-dp.pend-Math.max(0,media-vari(ym));
+ for(let m=addM(ym,1);m<=ate;m=addM(m,1)){const got=planInc(m),fixed=fixedOf(m),ant=saldo;saldo+=got-fixed-media;l.push({m,got,fixed,ant,saldo})}
+ return{media,l}}
 function dayCard(){const t=today(),m=t.slice(0,7);
   if(!D.tx.length)return card('Saída diária permitida','<p>Lance uma entrada para calcular.</p>');
   const p=dispParts(),free=disp(),lim=dailyOf(m),used=varOf(of('out',t,t)),left=lim-used,row=(n,v,c='')=>`<div class="fr"><span>${n}</span><b style="${c}">${v}</b></div>`;
@@ -3201,7 +3203,7 @@ V.sobra=()=>{const ym=today().slice(0,7),G=L('goals'),M=L('mgoals'),inc=planInc(
   const btn=(t,i='')=>`<button class="fall" data-a="mgoal" data-i="${i}">${t}</button>`;
   const edit=locked?'':!M.length?goalSlider()+btn('Definir em reais'):M.length===1?`<div class="sacts">${btn('Editar',M[0].id)}${btn('Adicionar outra')}</div>`
    :M.map(g=>`<div class="fr" data-a="mgoal" data-i="${g.id}"><span>${esc(g.n)}</span><b>${R(g.kind==='pct'?inc*g.val/100:+g.val)} ›</b></div>`).join('')+btn('Adicionar outra');
-  return card('Meta de '+month+`<button type="button" class="qh" aria-label="Como funciona" onclick="alert('A meta só pode ser alterada do dia 1 ao dia 3. Depois fica trancada até o fim do mês.')">?</button>`,`<div class="shero"><div class="sbig">${R(amt)}</div>`
+  return card('Meta de '+month+`<button type="button" class="qh" aria-label="Como funciona" onclick="alert('A meta só pode ser alterada do dia 1 ao dia 3. Depois fica trancada até o fim do mês.')">?</button>`,`<div class="shero"><div class="sbig">${R(amt)}</div><div class="sline"><span>Porcentagem da renda${!M.length&&D.target==null?' (padrão)':''}</span><b>${Math.round(savePct())}%</b></div>`
    +(goalHidden()?'':`<div class="strack"><i style="width:${amt?Math.max(0,Math.min(100,got/amt*100)):0}%"></i></div><div class="sline"><span>Sobrou</span><b>${R(got)}</b></div>`)+'</div>'
    +metaInfo(amt,got,locked)+edit)
    +linkInfo()
@@ -3446,7 +3448,7 @@ V.an=()=>{const out=type==='out',pick=(t,k,o,v)=>`<label class="fsel">${t}<selec
  if(!window.hShown)return h;
  const q=concilia(D.tx.filter(x=>x.d>=a&&x.d<=b&&x.d<=t)),ag=liquido(D.tx.filter(x=>x.d>=a&&x.d<=b&&x.d>t)),ln=(n,v)=>`<div class="fr"><span>${n}</span><b>${R(v)}</b></div>`;
  h+=card('Resumo do período',ln('Entradas',q.entradas)+ln('Saídas',q.saidas)+ln('Entradas − saídas',q.liquido)+ln('Receitas',q.receitas)+ln('Despesas',q.despesas)+(ag?ln('Agendado (fora do saldo)',ag):''));
- return h+(l.length?pie(type==='in'?receitas(l):gastos(l),type,0)+hCards(l,s):card('','<div class="fr"><span>Nada encontrado</span></div>'))};
+ return h+(l.length?pie(l.filter(x=>x.t===type),type,0,false,liquido(l.filter(x=>x.t===type).map(x=>({t:'in',v:x.v}))))+hCards(l,s):card('','<div class="fr"><span>Nada encontrado</span></div>'))};
 // Importação multiformato: tipo real do arquivo -> extração -> validação do conteúdo -> conferência
 const MAXF=10,MAXB=10*1048576,MAXP=50;
 const LIBS={mammoth:'https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js',XLSX:'https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js',Tesseract:'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js'};
@@ -4199,7 +4201,7 @@ document.addEventListener('visibilitychange',paint);paint();
 #finSheet input,#finSheet select{padding:11px}#finSheet label{margin:8px 0 4px}
 .pkb{width:100%;display:flex;justify-content:space-between;padding:12px;border-radius:16px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:16px;font-weight:700;cursor:pointer}.pk.open .pkb{border-color:var(--brand)}
 .pkg{display:none;grid-template-columns:repeat(6,1fr);gap:5px;margin-top:6px}.pk.open .pkg{display:grid}.pkg button,.pks button{border:1px solid var(--line);background:none;color:var(--ink);border-radius:12px;padding:10px 2px;font-weight:700;font-size:13px;cursor:pointer}.pkg button.on,.pks button.on{background:var(--brand);border-color:var(--brand);color:var(--hfg,#050505)}
-.pks{display:flex;gap:6px}.pks button{flex:1}
+.pk.open{grid-column:1/-1}#finSheet .pkg{transition:none!important}.pks{display:flex;gap:6px}.pks button{flex:1}
 </style>
 <script>
 (()=>{
