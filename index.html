@@ -1632,7 +1632,7 @@ async function handleAuthedUser(user){
             ? parsed
             : DEFAULT_CATEGORIES.map(c => ({ ...c }));
         } catch (e) { CATEGORIES = DEFAULT_CATEGORIES.map(c => ({ ...c })); }
-        capitalExtra = parseFloat(localStorage.getItem('giroCapitalExtra')) || 0;
+        capitalExtra = meu ? parseFloat(localStorage.getItem('giroCapitalExtra')) || 0 : 0;
         try {
           const legacyHistRaw = meu ? localStorage.getItem('giroCapitalExtraHistory') : null;
           capitalExtraHistory = legacyHistRaw ? JSON.parse(legacyHistRaw) : [];
@@ -1867,6 +1867,8 @@ function initFirebaseAuth(){
   });
 
   auth.onAuthStateChanged(async (user) => {
+    // Saiu ou trocou de conta: recarrega para descartar memória, tela, timers e operações da conta anterior.
+    if (currentUserDocRef && (!user || user.uid !== currentUserDocRef.id)) { clearTimeout(cloudSyncTimer); location.reload(); return; }
     if (!user) {
       currentUserDocRef = null;
       // Ao sair da conta, fecha qualquer camada sobreposta (Perfil, Histórico,
@@ -2226,7 +2228,7 @@ async function load(u){if(u!==uid){imp=[];BK=null;dist=null;keep=false;uid=u;try
 const kept=()=>(D.goals||[]).reduce((s,g)=>s+g.v,0);
 const cat=i=>D.cats.find(c=>c.id===i)||{n:'Outros',c:'#999'};
 const isAj=x=>/^Ajuste (pelo saldo dos? extratos?|para manter o saldo)$/.test(x.desc||'');
-const sum=a=>a.reduce((s,x)=>s+(isCofre(x)||isAj(x)?0:x.v),0),of=(t,a,b)=>D.tx.filter(x=>x.t===t&&x.d>=a&&x.d<=b);
+const sum=a=>a.reduce((s,x)=>s+(isCofre(x)||isAj(x)?0:Math.round((+x.v||0)*100)),0)/100,of=(t,a,b)=>D.tx.filter(x=>x.t===t&&x.d>=a&&x.d<=b);
 const liquido=l=>l.reduce((c,x)=>c+(x.t==='in'?1:-1)*Math.round(x.v*100),0)/100;
 const balAte=d=>liquido(D.tx.filter(x=>x.d<=d)),bal=()=>balAte(today());
 // Todo movimento de saldo vira um lançamento visível no Histórico.
@@ -3739,7 +3741,11 @@ function remarcar(){if(!imp.length){try{imp=JSON.parse(localStorage.getItem(ik()
     if(!x.dup||x.hist===false)return;const k=jaVisto(seen,x);
     if(k>=0)seen[k]=null;else{x.dup=x.hist=false;x.use=!x.unsure}});
   hold()}
-function impSave(){const antes=JSON.stringify(D),metaAntes=JSON.stringify(meta);ensureCats();imp.forEach(x=>{if(x.own&&!x.c)x.c=ownCat(x.t)});if(!D.tx.length)delete D.accts;const impAt=new Date().toISOString(),dias=imp.filter(x=>x.use&&x.c).map(x=>x.d).sort(),fim=(meta.blocks||[]).map(b=>b.to).concat(dias).filter(Boolean).sort().pop()||today(),tinha=D.tx.length,ok=imp.filter(x=>x.use&&x.c),novos=[],lt=id(),cs=[...new Set(ok.map(contaId).filter(Boolean))],aj={impAt,importBatchId:lt,...(cs.length===1&&ok.every(contaId)?{accountId:cs[0]}:{})};D.contas=D.contas||{};ok.forEach(x=>{const c=contaId(x);if(c)D.contas[c]={titular:meta.owner||'',...D.contas[c],id:c,banco:x.bank,conta:x.acct||''}});if(ok.length)(D.lotes=D.lotes||{})[lt]={id:lt,at:impAt,contas:cs,add:ok.length,dup:imp.filter(x=>x.dup).length,ign:imp.filter(x=>!x.use&&!x.dup).length};let delta=0;ok.forEach(x=>{const nid=id();novos.push([nid,x]);D.tx.push({id:nid,impAt,t:x.t,v:x.v,c:x.c,d:x.d,desc:x.desc,...(x.pay?{pay:x.pay}:{}),...(x.own?{own:1}:{}),...(x.src?{src:x.src}:{}),...(x.bank?{bank:x.bank}:{}),...(x.acct?{acct:x.acct}:{}),...(x.extId?{extId:x.extId}:{}),...(contaId(x)?{accountId:contaId(x)}:{}),importBatchId:lt,...(x.estorno?{estorno:1}:{}),...(x.lote?{est:1,lote:x.lote}:{})});delta+=x.t==='in'?x.v:-x.v});
+// Blocos do extrato cuja conferência não fecha (diferenças em centavos).
+const divergencias=blocos=>(blocos||[]).filter(b=>b.dif||b.difIn||b.difOut);
+function impSave(){const ruins=divergencias(meta.blocks);
+  if(ruins.length&&!confirm('IMPORTAÇÃO NÃO VALIDADA\n\n'+ruins.map(b=>`${b.bank||'Extrato'}: diferença de saldo ${brl(b.dif||0)}, entradas ${brl(b.difIn||0)}, saídas ${brl(b.difOut||0)}`).join('\n')+'\n\nConfira os lançamentos. Gravar mesmo assim?'))return;
+  const antes=JSON.stringify(D),metaAntes=JSON.stringify(meta);ensureCats();imp.forEach(x=>{if(x.own&&!x.c)x.c=ownCat(x.t)});if(!D.tx.length)delete D.accts;const impAt=new Date().toISOString(),dias=imp.filter(x=>x.use&&x.c).map(x=>x.d).sort(),fim=(meta.blocks||[]).map(b=>b.to).concat(dias).filter(Boolean).sort().pop()||today(),tinha=D.tx.length,ok=imp.filter(x=>x.use&&x.c),novos=[],lt=id(),cs=[...new Set(ok.map(contaId).filter(Boolean))],aj={impAt,importBatchId:lt,...(cs.length===1&&ok.every(contaId)?{accountId:cs[0]}:{})};D.contas=D.contas||{};ok.forEach(x=>{const c=contaId(x);if(c)D.contas[c]={titular:meta.owner||'',...D.contas[c],id:c,banco:x.bank,conta:x.acct||''}});if(ok.length)(D.lotes=D.lotes||{})[lt]={id:lt,at:impAt,contas:cs,add:ok.length,dup:imp.filter(x=>x.dup).length,ign:imp.filter(x=>!x.use&&!x.dup).length};let delta=0;ok.forEach(x=>{const nid=id();novos.push([nid,x]);D.tx.push({id:nid,impAt,t:x.t,v:x.v,c:x.c,d:x.d,desc:x.desc,...(x.pay?{pay:x.pay}:{}),...(x.own?{own:1}:{}),...(x.src?{src:x.src}:{}),...(x.bank?{bank:x.bank}:{}),...(x.acct?{acct:x.acct}:{}),...(x.extId?{extId:x.extId}:{}),...(contaId(x)?{accountId:contaId(x)}:{}),importBatchId:lt,...(x.estorno?{estorno:1}:{}),...(x.lote?{est:1,lote:x.lote}:{})});delta+=x.t==='in'?x.v:-x.v});
  novos.forEach(([nid,x])=>{const n=D.tx.find(t=>t.id===nid);if(!n.own||n.link)return;
   let c=linkList(n,2).filter(y=>y.own&&!y.link);if(x.ref){const r=D.tx.find(t=>t.id===x.ref);if(r){r.own=1;c=[r]}}
   if(c.length===1)setLink(n,c[0])});D.ownLog=(D.ownLog||[]).filter(o=>!imp.some(x=>x.log===o.id)).concat(imp.filter(x=>x.own&&!x.use&&!x.par&&!x.dup).map(x=>({id:id(),t:x.t,v:x.v,d:x.d})));if(!meta.adj&&(meta.blocks||[]).some(b=>b.end!=null&&b.to))D.accts=saldosNovos(meta.blocks);if(meta.adj&&!semSaldoDe(saldosNovos(meta.blocks)).length){const ac=saldosNovos(meta.blocks);D.accts=ac;moveBal(somaContas(ac)-balAte(fim),'Ajuste pelo saldo dos extratos',{d:fim,...aj});meta.adj=false}else if(meta.use&&meta.end!=null){moveBal(meta.end-balAte(fim),'Ajuste pelo saldo do extrato',{d:fim,...aj});meta.use=false}else if(keep&&tinha)moveBal(-delta,'Ajuste para manter o saldo',{d:dias[0]||today(),...aj});const per=histPeriodo();if(per){meta.hist=per;try{localStorage.setItem(mk(),JSON.stringify(meta))}catch(e){}}D.tx=jClean(D.tx);syncPlans();syncLoans();
