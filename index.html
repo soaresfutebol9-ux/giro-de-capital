@@ -2224,7 +2224,8 @@ const kept=()=>(D.goals||[]).reduce((s,g)=>s+g.v,0);
 const cat=i=>D.cats.find(c=>c.id===i)||{n:'Outros',c:'#999'};
 const isAj=x=>/^Ajuste (pelo saldo dos? extratos?|para manter o saldo)$/.test(x.desc||'');
 const sum=a=>a.reduce((s,x)=>s+(isCofre(x)||isAj(x)?0:x.v),0),of=(t,a,b)=>D.tx.filter(x=>x.t===t&&x.d>=a&&x.d<=b);
-const bal=()=>D.tx.reduce((s,x)=>s+(x.t==='in'?x.v:-x.v),0);
+const liquido=l=>l.reduce((c,x)=>c+(x.t==='in'?1:-1)*Math.round(x.v*100),0)/100;
+const balAte=d=>liquido(D.tx.filter(x=>x.d<=d)),bal=()=>balAte(today());
 // Todo movimento de saldo vira um lançamento visível no Histórico.
 const moveBal=(v,desc,extra)=>{v=Math.round(v*100)/100;if(v)D.tx.push({id:id(),t:v>0?'in':'out',v:Math.abs(v),c:v>0?'i3':'c9',d:today(),desc,...extra})};
 function range(){const n=new Date(),b=k=>iso(new Date(n.getFullYear(),n.getMonth(),n.getDate()-k));
@@ -2319,7 +2320,7 @@ function render(){if(!uid)return;if(tab==='loan')tab='plans';if(tab!=='an')windo
   // Disponível na conta = saldo acumulado: a sobra passa para o mês seguinte (o cofrinho sai do saldo). A linha mostra a evolução dia a dia.
   const avail=bal(),pts=[0,...[...Array(+today().slice(8)).keys()].map(k=>{const q=ym+'-'+String(k+1).padStart(2,'0');return D.tx.filter(x=>x.d.startsWith(ym)&&x.d<=q).reduce((a,x)=>a+(x.t==='in'?x.v:-x.v),0)})],lo=Math.min(...pts),hi=Math.max(...pts),line=pts.map((v,k)=>(k*300/(pts.length-1)).toFixed(1)+','+(hi>lo?44-(v-lo)/(hi-lo)*36:30).toFixed(1)).join(' '),use=inc?Math.round(spent/inc*100):0;
   const tile=(l,v,c,ic,x,g='')=>`<div class="ft" ${g?`data-a="tab" data-v="${g}"`:''} style="--c:${c}"><i>${svg(ic)}</i><u>${svg(ic)}</u><small>${l}</small><b class="${moneyClass(l,v)}">${v}</b>${x?`<em>${x}</em>`:''}</div>`;
-  const months=[5,4,3,2,1,0].map(k=>{const m=addM(ym,-k),l=D.tx.filter(x=>x.d.startsWith(m));return{m,i:sum(receitas(l)),o:sum(gastos(l))}}),max=Math.max(1,...months.flatMap(m=>[m.i,m.o]));
+  const months=[5,4,3,2,1,0].map(k=>{const m=addM(ym,-k),l=D.tx.filter(x=>x.d.startsWith(m)&&x.d<=today());return{m,i:sum(receitas(l)),o:sum(gastos(l))}}),max=Math.max(1,...months.flatMap(m=>[m.i,m.o]));
   h=`${homeHero(avail,owed)}
   
    <div class="fquick">${[['sim','Simular','M5 3h14v18H5zM8 7h8M8 12h2M14 12h2M8 16h2M14 16h2'],['plans','A pagar','M4 6h16M4 12h16M4 18h10'],['rec','A receber','M12 3v12M7 10l5 5 5-5M4 20h16'],['cofre','Cofrinho','M4 8h16v11H4zM8 8V5h8v3M12 12v3']].map(([v,n,d])=>`<button data-a="tab" data-v="${v}"><i>${svgi(d)}</i>${n}</button>`).join('')}</div>
@@ -2503,7 +2504,7 @@ document.head.insertAdjacentHTML('beforeend','<style>#fin .slegend{display:flex;
 // Análise automática do simulador: só lê os dados, nunca grava.
 const SIMR={usoMax:.5,entradaMax:.5,jurosMax:.1,mesesMedia:3,opcoes:[1,3,6,10,12,24]};
 function analyze(price,down,fin,i){const ym=today().slice(0,7),num=Math.max(1,Math.floor(+sim.num)||1),
- past=[...Array(SIMR.mesesMedia).keys()].map(j=>sum(D.tx.filter(x=>x.t==='out'&&!ownT(x)&&x.d.startsWith(addM(ym,-j-1))&&!isFix(x)&&!isCofre(x)))).filter(v=>v>0),
+ past=[...Array(SIMR.mesesMedia).keys()].map(j=>sum(D.tx.filter(x=>x.t==='out'&&!neutro(x)&&x.d.startsWith(addM(ym,-j-1))&&!isFix(x)))).filter(v=>v>0),
  cush=past.length?sum(past.map(v=>({v})))/past.length:0,
  month=k=>{const m=addM(ym,k+1),conf=rendaRec(m).total,est=Math.max(0,planRenda(m)-conf),fixed=fixedOf(m),plans=sum(D.plans.filter(p=>planAt(p,m)));
   return{m,conf,est,fixed,plans,save:(conf+est)*savePct()/100,free:planRenda(m)*(100-savePct(m))/100-fixed}},
@@ -2719,7 +2720,8 @@ document.addEventListener('click',e=>{const el=e.target.closest('#fin [data-a="s
  sim[k]=String(a==='squick'?+v:Math.max(0,Math.round(((+sim[k]||0)+ +v)*10)/10));$(`#fin [data-s="${k}"]`).value=sim[k];simulate()});
 function exportar(v){const a=$('#ea').value,b=$('#eb').value,l=D.tx.filter(x=>x.d>=a&&x.d<=b).sort((x,y)=>x.d.localeCompare(y.d)),num=x=>x.toFixed(2).replace('.',',');
  const rows=v[1]==='e'?[['Data','Tipo','Categoria','Descrição','Valor'],...l.map(x=>[br(x.d),x.t==='in'?'Entrada':'Saída',cat(x.c).n,x.desc||'',num(x.v)])]:[['Categoria','Tipo','Total'],...D.cats.map(c=>[c.n,c.t==='in'?'Entrada':'Saída',sum(receitas(l).concat(gastos(l)).filter(x=>x.c===c.id))]).filter(r=>r[2]).map(r=>[r[0],r[1],num(r[2])])];
- rows.push([],['Entradas',num(sum(receitas(l)))],['Saídas',num(sum(gastos(l)))]);
+ rows.push([],['Receitas',num(sum(receitas(l)))],['Despesas',num(sum(gastos(l)))]);
+ const q=concilia(l);rows.push(['Outras entradas',num(q.outrasEntradas)],['Outras saídas',num(q.outrasSaidas)],['Entradas - saídas',num(q.liquido)]);
  if(v[0]==='c'){const q=s=>'"'+String(s).replace(/^[=+\-@]/,"'$&").replace(/"/g,'""')+'"',u=URL.createObjectURL(new Blob(['\ufeff'+rows.map(r=>r.map(q).join(';')).join('\r\n')],{type:'text/csv'})),e=document.createElement('a');e.href=u;e.download=`relatorio_${a}_${b}.csv`;e.click();setTimeout(()=>URL.revokeObjectURL(u),2000)}
  else{$('#finPrint').innerHTML=`<h2>Relatório financeiro</h2><p>${br(a)} a ${br(b)}</p><table>${rows.map(r=>`<tr>${r.map(c=>`<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</table>`;window.print()}}
 const eye=off=>`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>${off?'<path d="M4 4l16 16"/>':''}</svg>`;
@@ -2959,7 +2961,7 @@ function fixItems(m){
  const cards=L('cards').flatMap(c=>invMonths(c.id).filter(k=>k<=m).flatMap(k=>items(c.id,k).map(x=>({c:x.c,v:x.v/x.num,n:x.desc||'Compra no cartão',s:'fatura '+c.n}))));
  return paid.concat(plans,cards)}
 const freeOf=m=>m===today().slice(0,7)?disp():planInc(m)*(100-savePct(m))/100-fixedOf(m);
-const saidas=m=>sum(D.tx.filter(x=>x.t==='out'&&x.d.startsWith(m)&&!neutro(x)));
+const saidas=m=>sum(gastos(D.tx.filter(x=>x.d.startsWith(m))));
 function resumo(m){const past=m<today().slice(0,7),ent=baseInc(m),prev=past?0:Math.max(0,m===today().slice(0,7)?(salPrev(m)?salPrev(m)-incomeOf(m).fix:refInc()-ent):planInc(m)-ent),sai=saidas(m),pend=past?0:Math.max(0,fixedOf(m)-sum(D.tx.filter(x=>x.t==='out'&&x.d.startsWith(m)&&!neutro(x)&&isFix(x))));
  return{ent,prev,sai,pend,real:ent-sai,proj:m===today().slice(0,7)?dispParts().saldo+prev-dispParts().pend:ent+prev-sai-pend,free:freeOf(m)}}
 // Entrada da própria conta com categoria de renda (ex.: Salário) conta como receita.
@@ -3438,6 +3440,8 @@ V.an=()=>{const out=type==='out',pick=(t,k,o,v)=>`<label class="fsel">${t}<selec
  const l=of(type,a,b).filter(x=>(!fx.cats.length||fx.cats.includes(x.c))&&(!fx.pay||x.pay===fx.pay));
  const s={new:ord,old:(x,y)=>-ord(x,y),high:(x,y)=>y.v-x.v,low:(x,y)=>x.v-y.v}[fx.sort];
  if(!window.hShown)return h;
+ const q=concilia(D.tx.filter(x=>x.d>=a&&x.d<=b&&x.d<=t)),ag=liquido(D.tx.filter(x=>x.d>=a&&x.d<=b&&x.d>t)),ln=(n,v)=>`<div class="fr"><span>${n}</span><b>${R(v)}</b></div>`;
+ h+=card('Resumo do período',ln('Entradas',q.entradas)+ln('Saídas',q.saidas)+ln('Entradas − saídas',q.liquido)+ln('Receitas',q.receitas)+ln('Despesas',q.despesas)+(ag?ln('Agendado (fora do saldo)',ag):''));
  return h+(l.length?pie(type==='in'?receitas(l):gastos(l),type,0)+hCards(l,s):card('','<div class="fr"><span>Nada encontrado</span></div>'))};
 // Importação multiformato: tipo real do arquivo -> extração -> validação do conteúdo -> conferência
 const MAXF=10,MAXB=10*1048576,MAXP=50;
@@ -3487,7 +3491,7 @@ function lerBloco(b){const t=b.pages.flat().map(txtL).join('\n');let items=[],in
  else if(b.bank==='Nubank'||b.bank==='Santander'){const nu=b.bank==='Nubank';items=nu?(r=>(owner=r.meta.owner,r.items))(nubank(b.pages)):santander(b.pages,b.from,b.to);
   ini=impresso(t,'Saldo inicial');end=impresso(t,nu?'Saldo final do período':'Saldo final');inn=impresso(t,nu?'Total de entradas':'Entradas');out=impresso(t,nu?'Total de saídas':'Saídas');if(nu)rend=impresso(t,'Rendimento líquido')||0;else{const v=resumoSan(t);if(v)[ini,inn,out,end]=v}}
  else items=freeLines(t);
- items.forEach(x=>x.bank=b.bank);return{owner,items,info:{bank:b.bank,acct:b.acct,from:b.from,to:b.to,ini,end,inn,out,rend,orig,linha}}}
+ items.forEach(x=>{x.bank=b.bank;if(b.acct)x.acct=b.acct});return{owner,items,info:{bank:b.bank,acct:b.acct,from:b.from,to:b.to,ini,end,inn,out,rend,orig,linha}}}
 function fechar(info,items){const s=t=>items.filter(x=>x.t===t).reduce((a,x)=>a+ct(x.v),0),ri=s('in'),ro=s('out'),i=info;
  i.n=items.length;i.rIn=ri/100;i.rOut=ro/100;i.dif=i.ini==null||i.end==null?null:(ct(i.ini)+ct(i.rend||0)+(i.inn==null?ri:ct(i.inn))-(i.out==null?ro:ct(i.out))-ct(i.end))/100;
  i.difIn=i.inn==null?0:(ri-ct(i.inn))/100;i.difOut=i.out==null?0:(ro-ct(i.out))/100;return i}
@@ -3497,11 +3501,12 @@ function saldoTexto(t){const f=l=>{const m=t.match(new RegExp('saldo\\s+(?:'+l+'
 // Só o extrato mais recente de cada conta vale; um antigo não substitui um saldo mais novo.
 function saldosNovos(bl){const a={...(D.tx.length&&D.accts||{})};(bl||[]).forEach(b=>{const k=b.bank+'|'+b.acct,d=b.to;if(b.end!=null&&d&&(!a[k]||d>=a[k].d))a[k]={v:b.end,d}});return a}
 const somaContas=a=>Object.values(a).reduce((s,x)=>s+ct(x.v),0)/100;
+const semSaldoDe=a=>{const tem=new Set(Object.keys(a).map(k=>k.split('|')[0]));return[...new Set(D.tx.map(x=>x.bank).filter(b=>b&&!tem.has(b)))]};
 function confCard(){const bl=meta.blocks||[];if(!bl.length)return'';const m=v=>v==null?'não encontrado':(v<0?'− ':'')+R(Math.abs(v)),ln=(n,v)=>`<div class="fr"><span>${n}</span><b>${v}</b></div>`;
  return bl.map(b=>{const erro=b.dif||b.difIn||b.difOut||!b.linha;return card(esc(b.bank)+(b.from?', '+br(b.from)+' a '+br(b.to):''),ln('Saldo anterior',m(b.ini))+ln('Entradas',m(b.inn??b.rIn))+ln('Saídas',m(b.out??b.rOut))+ln('Saldo final'+(b.end==null?'':' ('+b.orig+')'),m(b.end))+ln('Diferença',m(b.dif))+ln('Movimentações',b.n)+ln('Data do saldo',b.to?br(b.to):'não encontrada')
  +(erro?`<p><small>⚠ Revise o extrato.${b.difIn?' Entradas lidas divergem em '+R(Math.abs(b.difIn))+'.':''}${b.difOut?' Saídas lidas divergem em '+R(Math.abs(b.difOut))+'.':''}${b.linha?'':' O saldo por linha não fecha.'}</small></p>`:'')+(b.end==null?'<p><small>Saldo não encontrado: as movimentações podem ser importadas normalmente. Para bancos sem modelo, envie um exemplo.</small></p>':''))}).join('')
  +continuidade(bl).map(a=>card('Atenção',`<p><small>${esc(a)}</small></p>`)).join('')
- +(bl.some(b=>b.end!=null&&b.to)?card('Saldo do app',`<button class="frow" data-a="isaldo"><span>Ajustar para ${R(somaContas(saldosNovos(bl)))} (soma do saldo mais recente de cada conta)</span><u class="fsw2 ${meta.adj?'on':''}"></u></button>`):'')}
+ +(bl.some(b=>b.end!=null&&b.to)?(f=>f.length?card('Saldo do app',`<p><small>Para ajustar o saldo, inclua também o extrato de: ${esc(f.join(', '))}.</small></p>`):card('Saldo do app',`<button class="frow" data-a="isaldo"><span>Ajustar para ${R(somaContas(saldosNovos(bl)))} (soma do saldo mais recente de cada conta)</span><u class="fsw2 ${meta.adj?'on':''}"></u></button>`))(semSaldoDe(saldosNovos(bl))):'')}
 document.addEventListener('click',e=>{if(!e.target.closest('#fin [data-a="isaldo"]'))return;meta.adj=!meta.adj;localStorage.setItem(mk(),JSON.stringify(meta));render()});
 // Documento único com vários bancos: cada título com o nome do banco abre uma seção.
 const BANCOS=/^(?:extrato\s+)?(?:d[oe]\s+)?(?:banco\s+)?(nubank|nu pagamentos|inter|santander|c6(?:\s*bank)?|ita[uú](?: unibanco)?|bradesco|caixa(?: econ[oô]mica(?: federal)?)?|do brasil|picpay|mercado pago|pagbank|pagseguro|stone|neon|next|sicoob|sicredi|will bank|btg(?: pactual)?)(?:\s+(?:bank|s\.?\/?a\.?))?(?:\s*[-–—:|(].{0,30})?$/i;
@@ -3542,8 +3547,8 @@ async function importFiles(files){const ok=[],fail=[];semData=0;if(files.length>
  meta=ok.length===1?ok[0].m:{};meta.owner=meta.owner||ok.map(r=>r.m.owner).find(Boolean);meta.blocks=ok.flatMap(r=>r.blks).sort((a,b)=>String(a.from).localeCompare(String(b.from)));const lidos=ok.flatMap((r,n)=>r.items.map(x=>Object.assign(x,{file:n}))),validos=lidos.filter(x=>x.d&&date(x.d)===x.d),fora=semData+lidos.length-validos.length;const list=mark(validos);
  if(fora)alert(fora+(fora>1?' movimentações ficaram de fora porque a data não pôde ser lida.':' movimentação ficou de fora porque a data não pôde ser lida.')+' Confira no extrato e lance manualmente.');
  // mesmo lançamento em dois arquivos do lote: fica desmarcado
- const vistos={};list.forEach(x=>{const k=x.t+x.d+x.v.toFixed(2),l=vistos[k]||(vistos[k]=[]),f=x.file+':'+(x.blk??''),o=l.find(o=>o.f!==f&&!o.usado.has(f)&&(!o.bank||!x.bank||o.bank===x.bank));
-  if(o){o.usado.add(f);x.dup=true}else l.push({f,bank:x.bank,usado:new Set()});if(x.dup||x.unsure)x.use=false});
+ const vistos={};list.forEach(x=>{const k=x.t+x.d+x.v.toFixed(2),l=vistos[k]||(vistos[k]=[]),f=x.file+':'+(x.blk??''),o=l.find(o=>o.f!==f&&!o.usado.has(f)&&mesmaConta(o,x));
+  if(o){o.usado.add(f);x.dup=true}else l.push({f,bank:x.bank,acct:x.acct,usado:new Set()});if(x.dup||x.unsure)x.use=false});
  imp=pair(list);imp.forEach(x=>{if(x.unsure)x.use=false});page=0;hold();localStorage.setItem(mk(),JSON.stringify(meta));render();
  const msg=[];if(ok.some(r=>r.doc==='fatura'))msg.push('Fatura de cartão: os itens vêm desmarcados para não contar duas vezes o pagamento que já aparece no extrato.');
  const bancos=ok.flatMap(r=>Object.entries(r.found||{}));if(bancos.length)msg.push('Lidos por banco (confira com cada extrato):\n'+bancos.map(([b,n])=>b+': '+n+(n?'':' (nada reconhecido)')).join('\n'));
@@ -3586,7 +3591,7 @@ $('#finDrawer nav').insertAdjacentHTML('beforeend','<button class="fb" data-a="t
 document.addEventListener('click',e=>{const el=e.target.closest('#fin [data-b]');if(!el)return;const{b:a,i}=el.dataset,b=L('ben').find(x=>x.id===i);
  if(a==='novo')bForm();else if(a==='del')bDel(i);else if(b)({conf:()=>bCred(b,today().slice(0,7)),extra:()=>bCred(b),uso:()=>bUso(b),aj:()=>bAjuste(b),edit:()=>bForm(b),excluir:()=>bRemove(b)})[a]?.()});
 // importação de extrato
-let imp=[],page=0,keep=true;const ik=()=>'import_'+uid,hold=()=>{try{localStorage.setItem(ik(),JSON.stringify(imp))}catch(e){}};
+let imp=[],page=0,keep=false;const ik=()=>'import_'+uid,hold=()=>{try{localStorage.setItem(ik(),JSON.stringify(imp))}catch(e){}};
 const num=s=>{let t=String(s).replace(/[^\d,.\-]/g,'');if(t.lastIndexOf(',')>t.lastIndexOf('.'))t=t.replace(/\./g,'').replace(',','.');else t=t.replace(/,/g,'');return parseFloat(t)};
 // Data do extrato como texto AAAA-MM-DD: sem conversão de fuso e só se o dia existir.
 const dataReal=(a,m,d)=>{a=+a;m=+m;d=+d;const t=new Date(Date.UTC(a,m-1,d));return a>=1990&&t.getUTCMonth()===m-1&&t.getUTCDate()===d?`${a}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`:''};
@@ -3601,7 +3606,7 @@ function parse(txt){const out=[],add=(d,v,desc,tipo)=>{if(!d&&v&&!/^\s*saldo\b/i
   const h=rows.findIndex(r=>r.some(c=>/^\s*(data|date)/i.test(c))&&r.some(c=>/valor|amount|cr[ée]dito|d[ée]bito/i.test(c)));if(h<0)return out;
   const H=rows[h].map(c=>c.toLowerCase()),col=re=>H.findIndex(c=>re.test(c)),D_=col(/data|date/),V_=col(/valor|amount/),C=col(/^cr[ée]dito/),B=col(/^d[ée]bito/),T=col(/tipo|type|lan[çc]amento/),N=H.map((c,k)=>/descri|hist|title|nome|destino|origem|detalhe|memo|identifica[çc][ãa]o da/.test(c)?k:-1).filter(k=>k>=0),card_=H.includes('title')&&H.includes('amount');
   const BC=H.findIndex(c=>/^\W*(banco|institui)/.test(c));rows.slice(h+1).forEach(r=>{const n0=out.length;let v=V_>=0?num(r[V_]):num(r[C]||'')||-Math.abs(num(r[B]||''));const tp=T>=0?r[T]||'':'';if(card_)v=-v;else if(/d[ée]b|sa[ií]da|^d$/i.test(tp.trim())&&v>0)v=-v;add(date(r[D_]||''),v,[...new Set(N.concat(T>=0?T:[]).map(k=>r[k]).filter(Boolean))].join(' - '),tp);if(BC>=0&&out.length>n0)out[out.length-1].bank=r[BC]})}
- const seen=seenSigs();out.forEach(x=>{const k=seen.indexOf(x.t+x.d+x.v.toFixed(2));x.dup=k>=0;if(k>=0)seen[k]='';x.use=!x.dup;x.c=(D.tx.find(y=>y.t===x.t&&y.desc===x.desc&&x.desc)||{}).c||''});return out}
+ const seen=seenSigs();out.forEach(x=>{const k=jaVisto(seen,x);x.dup=k>=0;if(k>=0)seen[k]=null;x.use=!x.dup;x.c=(D.tx.find(y=>y.t===x.t&&y.desc===x.desc&&x.desc)||{}).c||''});return out}
 V.imp=()=>{const P=30,max=Math.max(0,Math.ceil(imp.length/P)-1);page=Math.min(page,max);const n=imp.filter(x=>x.use&&x.c).length;
  if(!imp.length)return card('Extrato bancário','<p><small>CSV, OFX ou TXT</small></p><label class="fb fp ffile">Escolher arquivo<input type="file" id="ifile" accept=".csv,.ofx,.txt" hidden></label>');
  return card('Revisão',`<div class="fr"><span>${imp.length} lançamentos<small>${n} prontos, ${imp.filter(x=>x.use&&!x.c).length} sem categoria</small></span></div><button class="frow" data-a="ikeep"><span>Manter meu saldo atual</span><u class="fsw2 ${keep?'on':''}"></u></button>`)
@@ -3685,7 +3690,7 @@ function inter(pages){const lines=pages.flat().map(l=>l.map(i=>i.s).join(' ')),h
   out.push({d,t,sal,rot:m[1],v:Math.abs(val),desc:name,full:m[2],bank:BK[code]||'Outra conta',tipo:/pix/i.test(m[1])?(t==='in'?'Pix recebido':'Pix enviado'):m[1].replace('debito','débito'),pay:/d[eé]bito/i.test(m[1])?'Débito':/pix/i.test(m[1])?'Pix':'',own:!!name&&norm2(name)===norm2(owner)})}
  const tot=t=>sum(out.filter(x=>x.t===t));
  return{meta:{owner,end,in:chain?tot('in'):-1,out:chain?tot('out'):-1},items:out}}
-function mark(list){const seen=seenSigs();list.forEach(x=>{const k=seen.indexOf(x.t+x.d+x.v.toFixed(2));x.dup=k>=0;x.hist=x.dup;if(k>=0)seen[k]='';x.use=!x.dup;const old=D.tx.find(y=>y.t===x.t&&y.desc===x.desc),r=x.t==='out'&&RULES.find(r=>r[0].test(x.desc));x.c=ruleCat(x)||old?.c||(r&&D.cats.find(c=>c.t==='out'&&r[1].test(c.n))?.id)||''});return list}
+function mark(list){const seen=seenSigs();list.forEach(x=>{const k=jaVisto(seen,x);x.dup=k>=0;x.hist=x.dup;if(k>=0)seen[k]=null;x.use=!x.dup;const old=D.tx.find(y=>y.t===x.t&&y.desc===x.desc),r=x.t==='out'&&RULES.find(r=>r[0].test(x.desc));x.c=ruleCat(x)||old?.c||(r&&D.cats.find(c=>c.t==='out'&&r[1].test(c.n))?.id)||''});return list}
 // Filtros da revisão do extrato (só mudam o que aparece; nada é apagado).
 let impF={t:'',b:'',q:'',s:''};
 const IMP_ORD=[['','Ordem do arquivo'],['new','Mais recentes'],['old','Mais antigos'],['high','Maior valor'],['low','Menor valor']];
@@ -3702,19 +3707,21 @@ document.addEventListener('change',e=>{const el=e.target.closest('#fin [data-if]
 const sig=x=>x.t+x.d+x.v.toFixed(2);
 // Lançamentos já salvos + itens representados por uma distribuição que ainda está no Histórico.
 function seenSigs(){const lotes=new Set(D.tx.map(x=>x.lote).filter(Boolean));
-  return D.tx.filter(x=>!x.folha&&!x.lote).map(sig).concat((D.impLog||[]).filter(o=>lotes.has(o.lote)).map(o=>o.s))}
+  return D.tx.filter(x=>!x.folha&&!x.lote).map(x=>({s:sig(x),bank:x.bank,acct:x.acct})).concat((D.impLog||[]).filter(o=>lotes.has(o.lote)).map(o=>({s:o.s,bank:o.bank,acct:o.acct})))}
+const mesmaConta=(a,b)=>(!a.bank||!b.bank||a.bank===b.bank)&&(!a.acct||!b.acct||a.acct===b.acct);
+const jaVisto=(seen,x)=>seen.findIndex(o=>o&&o.s===sig(x)&&mesmaConta(o,x));
 // Recalcula "já lançado" e os vínculos da importação pendente. Não apaga itens.
 function remarcar(){if(!imp.length){try{imp=JSON.parse(localStorage.getItem(ik()))||[]}catch(e){imp=[]}}if(!imp.length)return;
   const seen=seenSigs();imp.forEach(x=>{
     if(x.ref&&!D.tx.some(t=>t.id===x.ref)){delete x.ref;delete x.par}
     if(x.log&&!(D.ownLog||[]).some(o=>o.id===x.log)){delete x.log;delete x.par}
-    if(!x.dup||x.hist===false)return;const k=seen.indexOf(sig(x));
-    if(k>=0)seen[k]='';else{x.dup=x.hist=false;x.use=!x.unsure}});
+    if(!x.dup||x.hist===false)return;const k=jaVisto(seen,x);
+    if(k>=0)seen[k]=null;else{x.dup=x.hist=false;x.use=!x.unsure}});
   hold()}
-function impSave(){ensureCats();imp.forEach(x=>{if(x.own&&!x.c)x.c=ownCat(x.t)});if(!D.tx.length)delete D.accts;const impAt=new Date().toISOString(),dias=imp.filter(x=>x.use&&x.c).map(x=>x.d).sort(),fim=(meta.blocks||[]).map(b=>b.to).concat(dias).filter(Boolean).sort().pop()||today(),tinha=D.tx.length,ok=imp.filter(x=>x.use&&x.c),novos=[];let delta=0;ok.forEach(x=>{const nid=id();novos.push([nid,x]);D.tx.push({id:nid,impAt,t:x.t,v:x.v,c:x.c,d:x.d,desc:x.desc,...(x.pay?{pay:x.pay}:{}),...(x.own?{own:1}:{}),...(x.src?{src:x.src}:{}),...(x.bank?{bank:x.bank}:{}),...(x.estorno?{estorno:1}:{}),...(x.lote?{est:1,lote:x.lote}:{})});delta+=x.t==='in'?x.v:-x.v});
+function impSave(){ensureCats();imp.forEach(x=>{if(x.own&&!x.c)x.c=ownCat(x.t)});if(!D.tx.length)delete D.accts;const impAt=new Date().toISOString(),dias=imp.filter(x=>x.use&&x.c).map(x=>x.d).sort(),fim=(meta.blocks||[]).map(b=>b.to).concat(dias).filter(Boolean).sort().pop()||today(),tinha=D.tx.length,ok=imp.filter(x=>x.use&&x.c),novos=[];let delta=0;ok.forEach(x=>{const nid=id();novos.push([nid,x]);D.tx.push({id:nid,impAt,t:x.t,v:x.v,c:x.c,d:x.d,desc:x.desc,...(x.pay?{pay:x.pay}:{}),...(x.own?{own:1}:{}),...(x.src?{src:x.src}:{}),...(x.bank?{bank:x.bank}:{}),...(x.acct?{acct:x.acct}:{}),...(x.estorno?{estorno:1}:{}),...(x.lote?{est:1,lote:x.lote}:{})});delta+=x.t==='in'?x.v:-x.v});
  novos.forEach(([nid,x])=>{const n=D.tx.find(t=>t.id===nid);if(!n.own||n.link)return;
   let c=linkList(n,2).filter(y=>y.own&&!y.link);if(x.ref){const r=D.tx.find(t=>t.id===x.ref);if(r){r.own=1;c=[r]}}
-  if(c.length===1)setLink(n,c[0])});D.ownLog=(D.ownLog||[]).filter(o=>!imp.some(x=>x.log===o.id)).concat(imp.filter(x=>x.own&&!x.use&&!x.par&&!x.dup).map(x=>({id:id(),t:x.t,v:x.v,d:x.d})));if(meta.adj){const ac=saldosNovos(meta.blocks);D.accts=ac;moveBal(somaContas(ac)-bal(),'Ajuste pelo saldo dos extratos',{d:fim,impAt});meta.adj=false}else if(meta.use&&meta.end!=null){moveBal(meta.end-bal(),'Ajuste pelo saldo do extrato',{d:fim,impAt});meta.use=false}else if(keep&&tinha)moveBal(-delta,'Ajuste para manter o saldo',{d:dias[0]||today(),impAt});const per=histPeriodo();if(per){meta.hist=per;try{localStorage.setItem(mk(),JSON.stringify(meta))}catch(e){}}imp=imp.filter(x=>x.use&&!x.c);page=0;hold();save()}
+  if(c.length===1)setLink(n,c[0])});D.ownLog=(D.ownLog||[]).filter(o=>!imp.some(x=>x.log===o.id)).concat(imp.filter(x=>x.own&&!x.use&&!x.par&&!x.dup).map(x=>({id:id(),t:x.t,v:x.v,d:x.d})));if(!meta.adj&&(meta.blocks||[]).some(b=>b.end!=null&&b.to))D.accts=saldosNovos(meta.blocks);if(meta.adj&&!semSaldoDe(saldosNovos(meta.blocks)).length){const ac=saldosNovos(meta.blocks);D.accts=ac;moveBal(somaContas(ac)-balAte(fim),'Ajuste pelo saldo dos extratos',{d:fim,impAt});meta.adj=false}else if(meta.use&&meta.end!=null){moveBal(meta.end-balAte(fim),'Ajuste pelo saldo do extrato',{d:fim,impAt});meta.use=false}else if(keep&&tinha)moveBal(-delta,'Ajuste para manter o saldo',{d:dias[0]||today(),impAt});const per=histPeriodo();if(per){meta.hist=per;try{localStorage.setItem(mk(),JSON.stringify(meta))}catch(e){}}imp=imp.filter(x=>x.use&&!x.c);page=0;hold();save()}
 const toCents=v=>Math.round(v*100);
 const semCategoria=t=>imp.filter(x=>x.t===t&&x.use&&!x.c&&!x.own&&!x.dup&&!x.lote);
 const brl=c=>(c/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
@@ -3887,7 +3894,7 @@ const archiveGoals=()=>{if(!D.goals?.length)return;D.goalsArchive=[...(D.goalsAr
 const moves=(l=D.tx)=>{let t=0;return l.filter(isCofre).sort((a,b)=>(a.d+(a.h||'')).localeCompare(b.d+(b.h||''))).map(x=>({x,s:t=Math.round((t+(x.t==='out'?x.v:-x.v))*100)/100}))};
 function linkInfo(){const k=D.cofreLink,g=k&&L('mgoals').find(m=>m.id===k.id);if(!g)return'';const p=Math.max(0,Math.min(100,Math.floor(cofreBal()/k.alvo*100)));
  return`<div class="mseal"><span>${esc(g.n)}: ${R(cofreBal())} de ${R(k.alvo)}</span><b>${p}%</b></div><div class="fbar"><i style="width:${p}%;background:var(--brand)"></i></div>`}
-V.cofre=()=>{const m=moves(),t=k=>sum(m.filter(o=>o.x.t===k).map(o=>o.x)),max=Math.max(1,...m.map(o=>o.s));
+V.cofre=()=>{const m=moves(),t=k=>m.reduce((s,o)=>s+(o.x.t===k?o.x.v:0),0),max=Math.max(1,...m.map(o=>o.s));
  const chart=m.length>1?`<svg viewBox="0 0 300 80" width="100%" role="img" aria-label="Evolução do saldo"><polyline fill="none" stroke="var(--brand)" stroke-width="3" stroke-linejoin="round" points="${m.map((o,i)=>(4+i*292/(m.length-1))+','+(76-Math.max(0,o.s)/max*72)).join(' ')}"/></svg>`:'<p class="slock">A evolução aparece a partir de 2 movimentações.</p>';
  return`<div class="fhero hh" style="text-align:center"><small>Saldo guardado</small><div class="sbig">${R(cofreBal())}</div></div><div class="cacts"><button type="button" class="fb fp" data-a="cofre" data-v="out">${svgi('M12 5v14M5 12h14')}<span>Adicionar</span></button><button type="button" class="fb" data-a="cofre" data-v="in">${svgi('M5 12h14')}<span>Resgatar</span></button></div>`
  +card('Resumo',line2('Depósitos',R(t('out')))+line2('Retiradas',R(t('in')))+line2('Movimentações',m.length))+card('Evolução do saldo',chart)
@@ -3904,10 +3911,18 @@ document.querySelector('#finDrawer [data-v="plans"]').insertAdjacentHTML('aftere
 
 // Motor central de renda: todas as ferramentas usam planInc / expected, que vêm daqui.
 const nowM=()=>today().slice(0,7),noInc=c=>(D.incomeFlag?.[c.id]??!/transfer|reembols|estorn|empr[eé]stimo|resgat|cofrinho/i.test(c.n));
-const neutro=x=>isCofre(x)||ownT(x)||(x.t==='out'&&!x.ref&&L('cardTx').length>0&&/pagamento (de |da )?fatura/i.test(x.desc||''));
-const isIncome=x=>x.t==='in'&&!neutro(x)&&!isAj(x)&&!x.loan&&!isJur(x)&&noInc(D.cats.find(c=>c.id===x.c)||{n:''});
+// CLASSIFICAÇÃO CENTRAL: cada lançamento tem uma única natureza. Todo movimento afeta o saldo; só 'receita' e 'despesa' entram nos indicadores.
+function classe(x){if(isCofre(x))return'reserva';if(isAj(x))return'ajuste';if(ownT(x))return'transferencia';
+ if(isJur(x)||x.loan||x.rec||/^Devolução: /.test(x.desc||''))return'emprestimo';
+ if(x.t==='in')return noInc(D.cats.find(c=>c.id===x.c)||{n:''})?'receita':'outra';
+ return!x.ref&&L('cardTx').length>0&&/pagamento (de |da )?fatura/i.test(x.desc||'')?'fatura':'despesa'}
+const neutro=x=>['reserva','transferencia','fatura','emprestimo'].includes(classe(x));
+const isIncome=x=>classe(x)==='receita';
 // Todas as telas usam estas duas listas; a categoria original de cada lançamento não muda.
-const receitas=l=>l.filter(isIncome),gastos=l=>l.filter(x=>x.t==='out'&&!neutro(x)&&!isAj(x));
+const receitas=l=>l.filter(isIncome),gastos=l=>l.filter(x=>x.t==='out'&&classe(x)==='despesa');
+// Conciliação: entradas - saídas = líquido, sem esconder nada.
+function concilia(l){const e=l.filter(x=>x.t==='in'),o=l.filter(x=>x.t==='out'),t=a=>liquido(a.map(x=>({t:'in',v:x.v}))),re=t(receitas(e)),de=t(gastos(o));
+ return{entradas:t(e),saidas:t(o),liquido:liquido(l),receitas:re,despesas:de,outrasEntradas:liquido([{t:'in',v:t(e)},{t:'out',v:re}]),outrasSaidas:liquido([{t:'in',v:t(o)},{t:'out',v:de}])}}
 // Salário esperado por histórico. Sem ele vale a renda de referência, que representa a renda toda.
 const salPrev=m=>D.pred?.[m]||avg3();
 // BASE DE RENDA (quanto o usuário ganha): só Salário + Renda extra.
@@ -4009,7 +4024,7 @@ function onboard(){if(document.getElementById('onb'))return;const owner=uid,o=do
    if(n>=5)readStep(o,n);s.step=n+1}
   save();draw()});
  draw();document.body.append(o)}
-function focusCard(k){const m=today().slice(0,7),out=sum(D.tx.filter(x=>x.t==='out'&&x.d.startsWith(m)&&!isCofre(x))),v={g:out,c:fixedOf(m),r:cofreBal(),s:D.tx.length?bal():0}[k],[t,go]=FOCUS[k];
+function focusCard(k){const m=today().slice(0,7),out=sum(gastos(of('out',m+'-01',today()))),v={g:out,c:fixedOf(m),r:cofreBal(),s:D.tx.length?bal():0}[k],[t,go]=FOCUS[k];
  return`<button type="button" class="frow" data-a="tab" data-v="${go}"><span>${t}</span><em>${v?R(v):'Sem dados ainda'} ›</em></button>`}
 const render0=render;render=function(){render0();if(!uid)return;const s=D.onb;
  window.hubOrder=s?.nav||[];if(false){const nav=$('#finNav'),add=nav.querySelector('.nadd'),btn=v=>{const[t,d]=v==='home'?['Início','M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10']:TOOLS[v];return`<button class="nb ${tab===v?'on':''}" data-a="tab" data-v="${v}"><span>${svgi(d)}</span>${t}</button>`};
