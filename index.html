@@ -2110,7 +2110,7 @@ function planMonth(n,old,done){const m=today().slice(0,7),has=D.tx.find(x=>x.ref
   const ref={p:n.id,k,n:1},found=D.tx.find(x=>x.d.startsWith(m)&&(sameBill(x,n)||(x.t==='out'&&!x.ref&&x.c===n.c&&Math.abs(x.v-n.v)<.01)));
   if(found){found.ref=ref;found.fix=1;return}
   const day=m+'-'+String(Math.min(n.day,new Date(+m.slice(0,4),+m.slice(5),0).getDate())).padStart(2,'0');
-  D.tx.push({id:id(),t:'out',v:n.v,c:n.c,d:day<today()?day:today(),desc:n.n,fix:1,ref:{...ref,auto:1}})}
+  D.tx.push({id:'auto_'+n.id+'_'+m,t:'out',v:n.v,c:n.c,d:day<today()?day:today(),desc:n.n,fix:1,ref:{...ref,auto:1}})}
  else if(has&&old&&old.next>m){if(has.ref.auto)D.tx=D.tx.filter(x=>x!==has);else delete has.ref;if(untouched)n.paid=Math.max(0,n.paid-k)}}
 // Correção única dos empréstimos já salvos: tira a entrada que somava o valor e lança a parcela paga deste mês.
 function fixLoans(){if(D.loanFix)return false;const ym=today().slice(0,7),loans=(D.plans||[]).filter(p=>p.loan);
@@ -2180,7 +2180,7 @@ function deleteTx(i,label){const x=D.tx.find(t=>t.id===i);if(!x)return;
   if(isCofre(x)&&!valid(D.tx.filter(t=>t!==x)))return;
   const r=refOf(x),ask=r?'Este lançamento é o pagamento de uma parcela ou conta. Ao excluir, o valor volta ao saldo e ela fica pendente de novo. Continuar?':x.jur?'Este é um empréstimo da aba Juros. Os recebimentos dele também serão excluídos. Continuar?':'Excluir lançamento?';
   if(!confirm((label?label+'\n\n':'')+ask))return;
-  pular(x);if(r)revert(r);D.tx=D.tx.filter(t=>t!==x);D.wipedAt=Date.now();remarcar();close();save()}
+  pular(x);if(r)revert(r);D.tx=D.tx.filter(t=>t!==x);remarcar();close();save()}
 // Apaga todos os lançamentos. Parcelas, contas, cartões e categorias continuam como estão.
 function deleteAllTx(){const n=D.tx.length;if(!n){alert('Não há lançamentos para excluir.');return}
   const typed=prompt(`Isso apaga TODOS os ${n} lançamentos (entradas e saídas), inclusive cofrinho e empréstimos da aba Juros. Contas, parcelas e categorias continuam.\n\nUma cópia dos dados será baixada antes. Digite APAGAR para confirmar.`);
@@ -2201,29 +2201,63 @@ function apagar(k){try{localStorage.removeItem(k)}catch(e){}}
 function aviso(txt,acao){let el=document.getElementById('syncAviso');if(!txt){el?.remove();return}
  if(!el){el=document.createElement('button');el.id='syncAviso';el.type='button';el.setAttribute('role','status');el.style.cssText='position:fixed;left:12px;right:12px;max-width:440px;margin:0 auto;bottom:calc(104px + env(safe-area-inset-bottom,0px));z-index:2000;padding:12px 14px;border-radius:14px;border:1px solid #E5B454;background:#181818;color:#F5F5F5;font:600 13px/1.4 inherit;text-align:left';document.body.append(el)}
  el.textContent=txt;el.onclick=acao||(()=>el.remove())}
-function enviarNuvem(){if(!currentUserDocRef||!D)return;const n=++envio,falhou=()=>{if(n===envio)aviso('Não foi possível enviar à nuvem. Seus dados continuam neste aparelho. Toque para tentar de novo.',enviarNuvem)};
- guardar(pendK(),'1');
- if(navigator.onLine===false)aviso('Sem internet. A alteração ficou neste aparelho e será enviada depois.');
- try{const ref=currentUserDocRef,u=uid;
-   // Antes de enviar, confere se o histórico foi apagado em outro aparelho.
-   ref.firestore.runTransaction(t=>t.get(ref).then(snap=>{if(n!==envio||uid!==u)return 0;const c=snap.exists&&snap.data().finance;
-    if(c&&(c.wipedAt||0)>(D.wipedAt||0))return c;
-    t.set(ref,{finance:JSON.parse(JSON.stringify(D))},{mergeFields:['finance']})})).then(c=>{if(n!==envio||uid!==u)return;if(c)return adotarNuvem(c);apagar(pendK());if(!avisoFixo)aviso('')}).catch(falhou)}catch(e){console.error(e);falhou()}}
-// Um apagamento mais recente vence; fora isso, vence a gravação mais nova.
-const maisNovo=(c,d)=>(c.wipedAt||0)!==(d.wipedAt||0)?(c.wipedAt||0)>(d.wipedAt||0):c.at>d.at;
-function adotarNuvem(c){const copia=JSON.stringify(D);D=c;guardar(key(),JSON.stringify(D));apagar(pendK());apagar(confK());apagar(key()+'_antes');remarcar();render();
+// ===== Sincronização: mescla três vias (última versão sincronizada x aparelho x nuvem). =====
+const baseK=()=>'base_'+uid,copiar=o=>JSON.parse(JSON.stringify(o));
+const igual=(a,b)=>a===b||(a!==undefined&&b!==undefined&&stable(a)===stable(b));
+const objeto=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
+// Itens de lista são reconhecidos pelo id; sem id, pelo conteúdo (contando repetidos).
+function porChave(lista){const m=new Map,n=new Map;(lista||[]).forEach(x=>{let k=objeto(x)&&x.id!==undefined?'i'+x.id:stable(x);const q=n.get(k)||0;n.set(k,q+1);if(q)k+='#'+q;m.set(k,x)});return m}
+// Quem mudou em relação à base vence; se os dois mudaram o mesmo registro, vale o deste aparelho.
+function mesclar(base,local,nuvem){
+ if(igual(local,nuvem)||igual(nuvem,base))return local;
+ if(igual(local,base))return nuvem;
+ if(Array.isArray(local)&&Array.isArray(nuvem)){const b=porChave(Array.isArray(base)?base:[]),l=porChave(local),n=porChave(nuvem);
+  return[...new Set([...n.keys(),...l.keys()])].map(k=>mesclar(b.get(k),l.get(k),n.get(k))).filter(x=>x!==undefined)}
+ if(objeto(local)&&objeto(nuvem)){const b=objeto(base)?base:{},o={};
+  new Set([...Object.keys(nuvem),...Object.keys(local)]).forEach(k=>{const v=mesclar(b[k],local[k],nuvem[k]);if(v!==undefined)o[k]=v});return o}
+ return local}
+// Sem base salva (null), nada é considerado excluído: na dúvida, preserva.
+const lerBase=()=>{try{return JSON.parse(lido(baseK()))}catch(e){return null}};
+let fila=Promise.resolve(),versao=0;
+const fichaAberta=()=>document.getElementById('finSheet')?.style.display==='block';
+// Todas as sincronizações passam por aqui, uma de cada vez.
+function enviarNuvem(){fila=fila.then(sincronizar).catch(e=>{console.error(e);aviso('Não foi possível sincronizar. Seus dados continuam neste aparelho. Toque para tentar de novo.',enviarNuvem)});return fila}
+async function sincronizar(){if(!currentUserDocRef||!uid||!D)return;
+ const u=uid,ref=currentUserDocRef,v=versao,sujo=!!lido(pendK()),local=copiar(D),base=sujo?lerBase():null;
+ if(navigator.onLine===false){if(sujo)aviso('Sem internet. A alteração ficou neste aparelho e será enviada depois.');return}
+ const r=await ref.firestore.runTransaction(async t=>{const snap=await t.get(ref),nuvem=(snap.exists&&snap.data().finance)||null;
+  let novo=local,gravar=true,descartou=false;
+  if(nuvem){const wn=nuvem.wipedAt||0,wl=local.wipedAt||0;
+   // Apagar tudo ou restaurar backup em outro aparelho vence o que estava neste.
+   if(wn>wl){novo=nuvem;gravar=false;descartou=sujo}
+   else if(wn===wl){if(!sujo){novo=nuvem;gravar=false}
+    else{novo=mesclar(base,local,nuvem);novo.at=Math.max(local.at||0,nuvem.at||0);novo.tx=jClean(novo.tx||[]);gravar=!igual(novo,nuvem)}}}
+  novo=copiar(novo);
+  if(gravar)t.set(ref,{finance:novo},{mergeFields:['finance']});
+  return{novo,descartou}});
+ if(uid!==u)return;
+ if(r.descartou)return adotarNuvem(r.novo);
+ const mudouDurante=versao!==v,atual=mudouDurante?mesclar(local,copiar(D),r.novo):r.novo,trocar=!igual(atual,copiar(D));
+ // Com uma ficha aberta, não troca os dados por baixo dela; a próxima sincronização aplica.
+ if(trocar&&fichaAberta()){if(sujo)guardar(baseK(),JSON.stringify(local));return}
+ if(mudouDurante){guardar(baseK(),JSON.stringify(local));enviarNuvem()}else{apagar(pendK());apagar(baseK())}
+ if(trocar){D=atual;guardar(key(),JSON.stringify(D));remarcar();render()}
+ if(!avisoFixo)aviso('')}
+function adotarNuvem(c){const copia=JSON.stringify(D);D=c;guardar(key(),JSON.stringify(D));apagar(pendK());apagar(baseK());apagar(confK());apagar(key()+'_antes');remarcar();render();
   avisoFixo=true;aviso('O histórico foi apagado ou restaurado em outro aparelho, e este foi atualizado. A última alteração daqui não foi enviada: toque para baixar uma cópia dela.',()=>{bkSave(copia,'alteracao_nao_enviada_'+today()+'.json');avisoFixo=false;aviso('')})}
-function save(){D.tx=jClean(D.tx);syncPlans();syncLoans();markLate();D.at=Date.now();const json=JSON.stringify(D),ok=guardar(key(),json);
+function save(){D.tx=jClean(D.tx);syncPlans();syncLoans();markLate();D.at=Date.now();const json=JSON.stringify(D);
+ // Antes da primeira alteração pendente, guarda a última versão sincronizada.
+ if(!lido(pendK()))guardar(baseK(),lido(key())||JSON.stringify(fresh()));
+ versao++;const ok=guardar(key(),json);guardar(pendK(),'1');
  avisoFixo=!ok||new Blob([json]).size>7e5;enviarNuvem();
  if(!ok)aviso('O armazenamento do aparelho está cheio. Faça um backup agora.');
  else if(new Blob([json]).size>7e5)aviso('Seus dados estão perto do limite da nuvem. Faça um backup.');
  render()}
-function protegerConflito(nuvem){if(!lido(pendK())||!(nuvem.at>D.at)||(nuvem.wipedAt||0)!==(D.wipedAt||0))return;if(!guardar(confK(),JSON.stringify(D)))return;apagar(pendK());
- const u=uid;avisoFixo=true;aviso('A nuvem tinha uma versão mais nova que a deste aparelho, que tinha alterações não enviadas. Guardei uma cópia: toque para revisar.',()=>{if(u!==uid)return;
-  if(confirm('Trocar os dados atuais pela cópia deste aparelho? O que só existe na versão da nuvem será substituído.')){try{const w=D.wipedAt;D=JSON.parse(lido(confK()));D.wipedAt=w;avisoFixo=false;aviso('');save()}catch(e){alert('Não foi possível ler a cópia.')}}})}
-window.addEventListener('online',()=>{if(uid&&lido(pendK()))enviarNuvem()});
+window.addEventListener('online',()=>{if(uid)enviarNuvem()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&uid)enviarNuvem()});
 async function load(u){if(u!==uid){imp=[];BK=null;dist=null;keep=false;uid=u;try{meta=JSON.parse(localStorage.getItem(mk()))||{}}catch(e){meta={}}}D=fresh();try{D=JSON.parse(localStorage.getItem(key()))||D}catch(e){}let pre=false;try{pre=syncLoans()}catch(e){console.error(e)}render();
- try{const s=await currentUserDocRef.get(),c=s.exists&&s.data().finance;if(c&&uid===u)protegerConflito(c);if(c&&uid===u&&maisNovo(c,D)){D=c;guardar(key(),JSON.stringify(D));remarcar();render()}else if(uid===u&&(lido(pendK())||(c&&(D.wipedAt||0)>(c.wipedAt||0))))enviarNuvem();if(uid===u){const fixed=fixLoans(),posted=autoPost(),linked=syncLoans();if(fixed||posted||linked||pre)save()}}catch(e){}}
+ await enviarNuvem();if(uid!==u)return;
+ try{const fixed=fixLoans(),posted=autoPost(),linked=syncLoans();if(fixed||posted||linked||pre&&lido(pendK()))save()}catch(e){console.error(e)}}
 const kept=()=>(D.goals||[]).reduce((s,g)=>s+g.v,0);
 const cat=i=>D.cats.find(c=>c.id===i)||{n:'Outros',c:'#999'};
 const isAj=x=>/^Ajuste (pelo saldo dos? extratos?|para manter o saldo)$/.test(x.desc||'');
@@ -2693,7 +2727,7 @@ async function bkApply(file,mode){const cur=await bkCurrent(),next={};
  clearTimeout(cloudSyncTimer);await currentUserDocRef.update(next);
  const got=(await currentUserDocRef.get({source:'server'})).data(),bad=Object.keys(next).filter(k=>stable(got[k])!==stable(next[k]));
  if(bad.length)throw Error('Verificação falhou em: '+bad.join(', ')+'. Guarde o arquivo de segurança.');
- if(next.finance){D=next.finance;localStorage.setItem(key(),JSON.stringify(D))}
+ if(next.finance){D=next.finance;localStorage.setItem(key(),JSON.stringify(D));apagar(pendK());apagar(baseK())}
  if(next.transactions)transactions=next.transactions;if(next.categories)CATEGORIES=next.categories;if('capitalExtra'in next)capitalExtra=next.capitalExtra;if(next.capitalExtraHistory)capitalExtraHistory=next.capitalExtraHistory;if('capitalSource'in next)capitalSource=next.capitalSource;
  return{counts:bkCount({...cur,...next}),cur}}
 const bkSave=(t,n)=>{const u=URL.createObjectURL(new Blob([t],{type:'application/json'})),a=document.createElement('a');a.href=u;a.download=n;a.click();setTimeout(()=>URL.revokeObjectURL(u),2000)};
@@ -2900,10 +2934,10 @@ document.addEventListener('click',e=>{const el=e.target.closest('#fin [data-a]')
  if(a==='phide'){hid=!hid;localStorage.setItem('finance_hidden',hid?'1':'0');render()}
  if(a==='pback'){const url=URL.createObjectURL(new Blob([JSON.stringify(D)],{type:'application/json'})),l=document.createElement('a');l.href=url;l.download='backup_financas_'+today()+'.json';l.click();setTimeout(()=>URL.revokeObjectURL(url),2000)}
  if(a==='prest')$('#pfile').click();
- if(a==='pwipe'&&confirm('Apagar todos os dados das finanças? O Giro de Capital não muda.')&&confirm('Isso não pode ser desfeito. Continuar?')){D=fresh();save()}
+ if(a==='pwipe'&&confirm('Apagar todos os dados das finanças? O Giro de Capital não muda.')&&confirm('Isso não pode ser desfeito. Continuar?')){D=fresh();D.wipedAt=Date.now();save()}
  if(a==='pout'&&confirm('Sair da conta?'))auth.signOut()});
 document.addEventListener('change',async e=>{if(e.target.id!=='pfile'||!e.target.files[0])return;
- try{const b=JSON.parse(await e.target.files[0].text());if(!['tx','plans','cats'].every(k=>Array.isArray(b[k])))throw 0;if(confirm('Substituir os dados atuais pelo backup?')){D=b;save()}}catch(x){alert('Arquivo de backup inválido.')}});
+ try{const b=JSON.parse(await e.target.files[0].text());if(!['tx','plans','cats'].every(k=>Array.isArray(b[k])))throw 0;if(confirm('Substituir os dados atuais pelo backup?')){D=b;D.wipedAt=Date.now();save()}}catch(x){alert('Arquivo de backup inválido.')}});
 let fromFin=false;const prof=$('#profileScreen');
 new MutationObserver(()=>{if(fromFin&&!prof.classList.contains('active')){fromFin=false;mode='fin';show();render()}}).observe(prof,{attributes:true,attributeFilter:['class']});
 function lock(){const f=$('#finSheet form');if(!f||!f.querySelector('.fvalue'))return;
@@ -2939,7 +2973,7 @@ document.head.insertAdjacentHTML('beforeend','<style>.day.inc,.day.fix{color:var
 const snoozed=()=>{try{return JSON.parse(localStorage.getItem('finance_snooze'))||{}}catch(e){return{}}};
 const dueBills=()=>(D.plans||[]).filter(p=>!p.folha&&(!p.total||p.paid<p.total)&&due(p)<=today()&&snoozed()[p.id]!==today()).sort((a,b)=>due(a).localeCompare(due(b)));
 function confirmBill(p){const d=due(p),k=p.total?1:0,ref={p:p.id,k,n:1},found=D.tx.find(x=>x.t==='out'&&!x.ref&&x.d.startsWith(p.next)&&x.c===p.c&&Math.abs(x.v-p.v)<.01);
- if(found){found.ref=ref;found.fix=1}else D.tx.push({id:id(),t:'out',v:p.v,c:p.c,d,desc:p.n,fix:1,ref});p.paid=(p.paid||0)+k;p.next=addM(p.next,1)}
+ if(found){found.ref=ref;found.fix=1}else D.tx.push({id:'bill_'+p.id+'_'+p.next,t:'out',v:p.v,c:p.c,d,desc:p.n,fix:1,ref});p.paid=(p.paid||0)+k;p.next=addM(p.next,1)}
 function askBill(){$('#billAsk')?.remove();if(!uid)return;const l=dueBills(),p=l[0];if(!p)return;const b=document.createElement('div');b.id='billAsk';
  b.innerHTML=`<div role="dialog" aria-modal="true" aria-labelledby="billT"><i>${svgi('M12 3a9 9 0 100 18 9 9 0 000-18M12 7v5l3 2')}</i><small>${due(p)===today()?'Vence hoje':'Venceu em '+br(due(p))}</small><h3 id="billT">${p.total?'Essa parcela foi paga?':'Essa conta foi paga?'}</h3><p>${esc(p.n)}${p.total?`, parcela ${p.paid+1} de ${p.total}`:''}</p><b>${R(p.v)}</b>
  <button class="fb yes" data-bill="yes" data-i="${p.id}">Sim, já paguei</button><button class="fb" data-bill="no" data-i="${p.id}">Ainda não</button><button class="lnk" data-a="pay" data-i="${p.id}">Paguei outro valor ou em outra data</button>${l.length>1?`<em>Mais ${l.length-1} para conferir</em>`:''}</div>`;
@@ -3737,7 +3771,7 @@ function delEscopo(campo,v,nome){const l=D.tx.filter(x=>x[campo]===v),v2=l.filte
  l.forEach(x=>{pular(x);const f=refOf(x);if(f)revert(f)});D.tx=D.tx.filter(x=>x[campo]!==v);
  if(campo==='accountId'){const c=D.contas?.[v];if(c){delete D.accts?.[c.banco+'|'+c.conta];delete D.contas[v]}imp=imp.filter(x=>contaId(x)!==v);hold()}
  Object.keys(D.lotes||{}).forEach(k=>{if(!D.tx.some(x=>x.importBatchId===k))delete D.lotes[k]});
- D.wipedAt=Date.now();remarcar();save()}
+ remarcar();save()}
 V.contas=()=>{const n=f=>D.tx.filter(f).length,b=(c,v,t,q)=>`<div class="fr"><span>${esc(t)}<small>${q} lançamentos</small></span><button class="fb" data-del="${c}" data-v="${esc(v)}" data-n="${esc(t)}">Excluir</button></div>`;
  const seen={};let dup=0;D.tx.forEach(x=>{const k=(x.accountId||'')+(x.extId||sig(x)+billNorm(x.desc));seen[k]?dup++:seen[k]=1});
  return card('Contas',Object.values(D.contas||{}).map(c=>b('accountId',c.id,[c.banco,c.conta,c.titular].filter(Boolean).join(' · '),n(x=>x.accountId===c.id))).join(''))
