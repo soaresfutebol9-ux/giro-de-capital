@@ -2588,8 +2588,8 @@ V.health=()=>{const ym=today().slice(0,7),first=D.tx.map(x=>x.d.slice(0,7)).sort
   destaque=(v,leg)=>`<div class="hsbig"><b>${v}</b><small>${leg}</small></div>`,
   serie=l=>`<div class="hsserie">${l.map(x=>`<div><span>${mlab(x.m)}</span><i>${x.b.map(([v,c])=>`<u style="width:${Math.max(v>0?2:0,v/x.max*100)}%;background:${c}"></u>`).join('')}</i><b>${x.t}</b></div>`).join('')}</div>`;
 
-  // Previsão: cada mês começa do zero (renda média - compromissos do mês - meta).
-  const rm=mediaRenda(rendaTotal).total,F=[1,2,3,4,5,6].map(k=>{const m=addM(ym,k),fixed=fixedOf(m),res=L('mgoals').length?saveRaw(m):rm*(D.target??30)/100;return{m,got:rm,fixed,res,saldo:rm-fixed-res}});
+  // Previsão: cada mês começa do zero (renda média - compromissos do mês).
+  const rm=mediaRenda().total,F=[1,2,3,4,5,6].map(k=>{const m=addM(ym,k),fixed=fixedOf(m);return{m,got:rm,fixed,saldo:rm-fixed}});
 
   // Comprometimento mensal
   const ativos=D.plans.filter(p=>(!p.total||p.paid<p.total)&&!(p.start>ym)),soma=l=>tot(l.map(p=>p.v)),
@@ -2599,7 +2599,7 @@ V.health=()=>{const ym=today().slice(0,7),first=D.tx.map(x=>x.d.slice(0,7)).sort
 
   // Análise e alertas (sem repetir valores das outras áreas)
   const bad=[],good=[],L1=H[H.length-1],L2=H[H.length-2],neg=F.find(x=>x.saldo<0),atraso=D.late?.[ym]||0;
-  if(neg)bad.push([3,`Em ${mlab(neg.m)}, contas e meta passam da renda média.`]);
+  if(neg)bad.push([3,`Em ${mlab(neg.m)}, contas passam da renda média.`]);
   if(atraso)bad.push([3,`${atraso} ${atraso>1?'contas ficaram':'conta ficou'} em atraso neste mês.`]);
   if(uso>.5)bad.push([2,'Os compromissos passam de metade da renda.']);
   if(L2){const antes=new Map(grupos(L2.o).map(o=>[o.n,o.v]));
@@ -2643,7 +2643,7 @@ V.health=()=>{const ym=today().slice(0,7),first=D.tx.map(x=>x.d.slice(0,7)).sort
 
   // 6. Previsão
   const mf=Math.max(1,...F.map(x=>Math.abs(x.saldo))),
-  prev=F.map(x=>`<details class="mdet" data-f="f${x.m}"${sopen['f'+x.m]?' open':''}><summary class="hbar"><span>${mlab(x.m)}</span><i><u style="width:${Math.abs(x.saldo)/mf*100}%;background:${x.saldo<0?'var(--withdraw)':'var(--c)'}"></u></i><b>${money(x.saldo)}</b></summary><div class="pmes">`+line('Receitas previstas',R(x.got))+line('Compromissos',R(x.fixed))+line('Reserva para metas',R(x.res))+'</div></details>').join('')
+  prev=F.map(x=>`<details class="mdet" data-f="f${x.m}"${sopen['f'+x.m]?' open':''}><summary class="hbar"><span>${mlab(x.m)}</span><i><u style="width:${Math.abs(x.saldo)/mf*100}%;background:${x.saldo<0?'var(--withdraw)':'var(--c)'}"></u></i><b>${money(x.saldo)}</b></summary><div class="pmes">`+line('Receitas previstas',R(x.got))+line('Compromissos',R(x.fixed))+'</div></details>').join('')
    +'<small>Disponível em cada mês, sem somar sobras.</small>';
 
   return diag+sec('fluxo','M7 17V5M4 8l3-3 3 3M17 7v12M14 16l3 3 3-3','Receitas e despesas',fluxo)
@@ -4016,8 +4016,9 @@ const rendaRec=m=>{const sal=incomeOf(m).fix,extra=extraCat(m);return{sal,extra,
 const entradas=l=>l.filter(x=>x.t==='in'&&!isCofre(x)&&!isAj(x)&&!ownT(x));
 const rendaTotal=m=>{const sal=incomeOf(m).fix,extra=sum(entradas(D.tx.filter(x=>x.d.startsWith(m))))-sal;return{sal,extra,total:sal+extra}};
 const extraCat=m=>sum(receitas(D.tx.filter(x=>x.d.startsWith(m))).filter(isExtra));
-// Médias dos últimos 6 meses encerrados com renda; sem nenhum, vale o mês atual.
-const mediaRenda=(base=rendaRec)=>{let l=[...new Set(D.tx.map(x=>x.d.slice(0,7)))].filter(m=>m<nowM()).sort().slice(-6).map(base).filter(r=>r.total>0);
+// Média dos 3 meses encerrados: só conta mês com salário lançado (não apenas o gerado pelo consignado) e com pelo menos 60% do mês válido mais recente.
+const mediaRenda=(base=rendaRec)=>{const c=[1,2,3].map(k=>addM(nowM(),-k)).filter(m=>D.tx.some(x=>!x.folha&&x.d.startsWith(m)&&isIncome(x)&&isSal(x))).map(base);
+  let l=c.filter(r=>r.total>=c[0].total*.6);
   if(!l.length)l=[base(nowM())];const med=k=>Math.round(l.reduce((t,r)=>t+r[k],0)/l.length*100)/100;return{sal:med('sal'),extra:med('extra'),total:Math.round((med('sal')+med('extra'))*100)/100}};
 // Renda usada para medir capacidade no mês (comprometimento).
 const rendaMes=m=>{const i=incomeOf(m),e=rendaTotal(m).extra,s=salPrev(m),f=folhaNoMes(m);return s?Math.max(i.fix,s+f)+e:Math.max(refInc()+f,i.fix+e)};
